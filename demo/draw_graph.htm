@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+   <meta charset="utf-8">
+   <title>Drawing TGraph with custom axes settings</title>
+   <link rel="shortcut icon" href="../img/RootIcon.ico"/>
+   <script type="importmap">
+      { "imports": { "jsroot": "../modules/main.mjs" } }
+   </script>
+</head>
+<body>
+
+   <div id="drawing" style="position: relative; width: 800px; height: 600px;"></div>
+
+   <script type='module'>
+      import { draw, createTGraph, createHistogram, kNoStats } from 'jsroot';
+      const npoints = 5, xpts = [1,2,3,4,5], ypts = [3,5,3,5,3];
+      const graph = createTGraph(npoints, xpts, ypts);
+      graph.fTitle = 'Graph title';
+      graph.fLineColor = 3;
+      graph.fLineWidth = 4;
+      graph.fLineStyle = 2;
+      const h1 = createHistogram('TH1I', 20);
+      h1.fName = 'axis_draw';
+      h1.fXaxis.fLabelSize = 0.05;
+      h1.fXaxis.fXmin = 0;
+      h1.fXaxis.fXmax = 6;
+      h1.fMinimum = 0;
+      h1.fMaximum = 8;
+      h1.fBits |= kNoStats;
+      graph.fHistogram = h1;
+      draw('drawing', graph, 'AL*');
+   </script>
+
+</body>
+</html>
