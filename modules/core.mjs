@@ -1416,7 +1416,7 @@ function create(typename, target) {
       case clTLatex:
          create(clTText, obj);
          create(clTAttLine, obj);
-         extend(obj, { fLimitFactorSize: 3, fOriginSize: 0.04 });
+         extend(obj, { fLimitFactorSize: 3 });
          break;
       case clTObjString:
          create(clTObject, obj);
