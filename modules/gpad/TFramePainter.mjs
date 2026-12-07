@@ -1089,6 +1089,7 @@ class FrameInteractive extends TooltipHandler {
 
       this.zoom_origin = [0, 0];
       this.zoom_second = false;
+      this.zoom_rect = null;
 
       if ((pos[0] < 0) || (pos[0] > w)) {
          this.zoom_second = (pos[0] > w) && this.y2_handle;
@@ -1102,6 +1103,9 @@ class FrameInteractive extends TooltipHandler {
          this.zoom_origin[0] = this.zoom_curr[0];
          this.zoom_curr[0] += 1;
          this.zoom_curr[1] = h;
+      } else if (evnt.ctrlKey && this.$can_drag && isFunc(this.shiftFrame)) {
+         this.zoom_kind = 11; // moving frame
+         this.zoom_origin = d3_pointer(evnt, this.getCanvSvg().node());
       } else {
          this.zoom_kind = 1; // x and y
          this.zoom_origin[0] = this.zoom_curr[0];
@@ -1113,14 +1117,13 @@ class FrameInteractive extends TooltipHandler {
                           .on('mouseup.zoomRect', evnt2 => this.endRectSel(evnt2), true);
       }
 
-      this.zoom_rect = null;
 
       // disable tooltips in frame painter
       setPainterTooltipEnabled(this, false);
 
       evnt.stopPropagation();
 
-      if (this.zoom_kind !== 1)
+      if ((this.zoom_kind !== 1) && (this.zoom_kind !== 11))
          return postponePromise(() => this.startLabelsMove(), 500);
    }
 
@@ -1144,10 +1147,17 @@ class FrameInteractive extends TooltipHandler {
          return;
 
       evnt.preventDefault();
+
+      if (this.zoom_kind === 11) {
+         const m0 = d3_pointer(evnt, this.getCanvSvg().node());
+         return this.shiftFrame(m0[0] - this.zoom_origin[0], m0[1] - this.zoom_origin[1]);
+      }
+
       const m = d3_pointer(evnt, this.getFrameSvg().node());
 
       if (this.zoom_labels)
          return this.zoom_labels.processLabelsMove('move', m);
+
 
       this.zoom_lastpos[0] = m[0];
       this.zoom_lastpos[1] = m[1];
@@ -1204,12 +1214,18 @@ class FrameInteractive extends TooltipHandler {
 
       if (this.zoom_labels)
          this.zoom_labels.processLabelsMove('stop', m);
-      else {
+      else if (kind === 11) {
+         // do nothing special - just stop dragging
+         const m0 = d3_pointer(evnt, this.getCanvSvg().node());
+         kind = 0;
+         this.shiftFrame(m0[0] - this.zoom_origin[0], m0[1] - this.zoom_origin[1], true);
+         pr = this.sizeChanged();
+      } else {
          const changed = [this.can_zoom_x, this.can_zoom_y];
          m[0] = Math.max(0, Math.min(this.getFrameWidth(), m[0]));
          m[1] = Math.max(0, Math.min(this.getFrameHeight(), m[1]));
 
-         switch (this.zoom_kind) {
+         switch (kind) {
             case 1:
                this.zoom_curr[0] = m[0];
                this.zoom_curr[1] = m[1];
@@ -2542,7 +2558,7 @@ class TFramePainter extends FrameInteractive {
          this.setRootPadRange(pad);
       }
 
-      this.interactiveRedraw('pad', 'frame');
+      return this.interactiveRedraw('pad', 'frame');
    }
 
    /** @summary Remove all kinds of X/Y function for axes transformation */
@@ -2659,6 +2675,25 @@ class TFramePainter extends FrameInteractive {
       this.$can_drag = !rotate && !pp?.options?.FixFrame;
 
       return this.mode3d ? this : this.createFrameG();
+   }
+
+   /** @summary Shift frame position.
+    * @private */
+   shiftFrame(dx, dy, apply) {
+      const pp = this.getPadPainter(),
+            rect = pp?.getPadRect() ?? { width: 10, height: 10 },
+            px = Math.min(Math.max(0, this.#frame_x + dx), rect.width - this.#frame_width),
+            py = Math.min(Math.max(0, this.#frame_y + dy), rect.height - this.#frame_height);
+      this.getFrameSvg().attr('transform', makeTranslate(px, py));
+      if (apply) {
+         this.#frame_trans = makeTranslate(px, py);
+         this.#frame_x = px;
+         this.#frame_y = py;
+         this.fX1NDC = px / rect.width;
+         this.fY2NDC = 1 - py / rect.height;
+         this.fX2NDC = this.fX1NDC + this.#frame_width / rect.width;
+         this.fY1NDC = this.fY2NDC - this.#frame_height / rect.height;
+      }
    }
 
    /** @summary Create frame element and update all attributes
