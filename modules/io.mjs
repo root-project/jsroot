@@ -2242,31 +2242,12 @@ async function R__unzip(arr, tgtsize, noalert, src_shift) {
          const tgt8arr = new Uint8Array(tgtbuf, fullres);
 
          if (fmt === 'ZSTD') {
-            let promise;
-            if (internals._ZstdStream)
-               promise = Promise.resolve(internals._ZstdStream);
-            else if (internals._ZstdInit !== undefined)
-               promise = new Promise(resolveFunc => { internals._ZstdInit.push(resolveFunc); });
-            else {
-               internals._ZstdInit = [];
-               promise = (isNodeJs() ? import('@oneidentity/zstd-js') : import('./base/zstd.mjs'))
-                  .then(({ ZstdInit }) => ZstdInit())
-                  .then(({ ZstdStream }) => {
-                     internals._ZstdStream = ZstdStream;
-                     internals._ZstdInit.forEach(func => func(ZstdStream));
-                     delete internals._ZstdInit;
-                     return ZstdStream;
-                  });
-            }
+            internals._zrip ??= import('./base/zrip/mod.js').then(zrip => zrip.init().then(() => zrip));
 
-            return promise.then(ZstdStream => {
-               const data2 = ZstdStream.decompress(uint8arr),
-                     reslen = data2.length;
-
-               for (let i = 0; i < reslen; ++i)
-                  tgt8arr[i] = data2[i];
-
-               fullres += reslen;
+            return internals._zrip.then(zrip => {
+               const data2 = zrip.decompress(uint8arr, { maxDecompressedSize: tgt8arr.length });
+               tgt8arr.set(data2);
+               fullres += data2.length;
                curr += srcsize;
                return nextPortion();
             });
