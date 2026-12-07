@@ -126,6 +126,7 @@
   },
   "allowScripts": {
     "canvas@3.2.3": true,
-    "gl@10.0.0-rc.1": true
+    "gl@10.0.0-rc.1": true,
+    "fsevents@2.3.3": true
   }
 }
