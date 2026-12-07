@@ -355,7 +355,7 @@ function create3DControl(fp) {
 }
 
 /** @summary Create all necessary components for 3D drawings in frame painter
-  * @return {Promise} when render3d !== -1
+  * @desc return Promise when render3d !== -1
   * @private */
 function create3DScene(render3d, x3dscale, y3dscale, orthographic) {
    if (render3d === -1) {

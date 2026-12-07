@@ -1988,7 +1988,6 @@ class TPadPainter extends ObjectPainter {
    }
 
    /** @summary Process special snaps like colors or style objects
-     * @return {Promise} index where processing should start
      * @private */
    processSpecialSnaps(lst) {
       while (lst?.length) {

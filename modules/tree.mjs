@@ -351,7 +351,7 @@ function getBranchObjectClass(branch, tree, with_clones = false, with_leafs = fa
   * @private */
 function getTreeBranch(tree, id) {
    if (!Number.isInteger(id))
-      return;
+      return null;
    let res, seq = 0;
    function scan(obj) {
       obj?.fBranches?.arr.forEach(br => {
