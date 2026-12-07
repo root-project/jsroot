@@ -113,37 +113,38 @@ function buildCompositeVolume(comp, maxlvl, side) {
   * @private */
 function getHistPainter3DCfg(painter) {
    const main = painter?.getFramePainter();
-   if (painter?.mode3d && isFunc(main?.create3DScene) && main?.renderer) {
-      let scale_x = 1, scale_y = 1, scale_z = 1,
-          offset_x = 0, offset_y = 0, offset_z = 0;
+   if (!painter?.mode3d || !isFunc(main?.create3DScene) || !main?.renderer)
+      return null;
 
-      if (main.scale_xmax > main.scale_xmin) {
-         scale_x = 2 * main.size_x3d / (main.scale_xmax - main.scale_xmin);
-         offset_x = (main.scale_xmax + main.scale_xmin) / 2 * scale_x;
-      }
+   let scale_x = 1, scale_y = 1, scale_z = 1,
+       offset_x = 0, offset_y = 0, offset_z = 0;
 
-      if (main.scale_ymax > main.scale_ymin) {
-         scale_y = 2 * main.size_y3d / (main.scale_ymax - main.scale_ymin);
-         offset_y = (main.scale_ymax + main.scale_ymin) / 2 * scale_y;
-      }
-
-      if (main.scale_zmax > main.scale_zmin) {
-         scale_z = 2 * main.size_z3d / (main.scale_zmax - main.scale_zmin);
-         offset_z = (main.scale_zmax + main.scale_zmin) / 2 * scale_z - main.size_z3d;
-      }
-
-      return {
-         webgl: main.webgl,
-         scene: main.scene,
-         scene_width: main.scene_width,
-         scene_height: main.scene_height,
-         toplevel: main.toplevel,
-         renderer: main.renderer,
-         camera: main.camera,
-         scale_x, scale_y, scale_z,
-         offset_x, offset_y, offset_z
-      };
+   if (main.scale_xmax > main.scale_xmin) {
+      scale_x = 2 * main.size_x3d / (main.scale_xmax - main.scale_xmin);
+      offset_x = (main.scale_xmax + main.scale_xmin) / 2 * scale_x;
    }
+
+   if (main.scale_ymax > main.scale_ymin) {
+      scale_y = 2 * main.size_y3d / (main.scale_ymax - main.scale_ymin);
+      offset_y = (main.scale_ymax + main.scale_ymin) / 2 * scale_y;
+   }
+
+   if (main.scale_zmax > main.scale_zmin) {
+      scale_z = 2 * main.size_z3d / (main.scale_zmax - main.scale_zmin);
+      offset_z = (main.scale_zmax + main.scale_zmin) / 2 * scale_z - main.size_z3d;
+   }
+
+   return {
+      webgl: main.webgl,
+      scene: main.scene,
+      scene_width: main.scene_width,
+      scene_height: main.scene_height,
+      toplevel: main.toplevel,
+      renderer: main.renderer,
+      camera: main.camera,
+      scale_x, scale_y, scale_z,
+      offset_x, offset_y, offset_z
+   };
 }
 
 
@@ -4479,11 +4480,11 @@ class TGeoPainter extends ObjectPainter {
    /** @summary Call 3D rendering of the geometry
      * @param {number} tmout - specifies delay, after which actual rendering will be invoked
      * @param {boolean} [measure] - when true, for the first time printout rendering time
-     * @return {Promise} when tmout bigger than 0 is specified
      * @desc Timeout used to avoid multiple rendering of the picture when several 3D drawings
      * superimposed with each other. If tmout <= 0, rendering performed immediately
      * Several special values are used:
-     *   -1    - force recheck of rendering order based on camera position */
+     *   -1    - force recheck of rendering order based on camera position
+     *   > 0   - return promise */
    render3D(tmout, measure) {
       if (!this.#renderer) {
          if (this.#did_cleanup)
