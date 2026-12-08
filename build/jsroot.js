@@ -14,7 +14,7 @@ const version_id = 'dev',
 
 /** @summary version date
   * @desc Release date in format day/month/year like '14/04/2022' */
-version_date = '7/12/2026',
+version_date = '8/12/2026',
 
 /** @summary version id and date
   * @desc Produced by concatenation of {@link version_id} and {@link version_date}
@@ -1293,6 +1293,7 @@ const prROOT = 'ROOT.', clTObject = 'TObject', clTNamed = 'TNamed', clTString = 
       clTList = 'TList', clTHashList = 'THashList', clTMap = 'TMap', clTObjArray = 'TObjArray', clTClonesArray = 'TClonesArray',
       clTAttLine = 'TAttLine', clTAttFill = 'TAttFill', clTAttMarker = 'TAttMarker', clTAttText = 'TAttText',
       clTHStack = 'THStack', clTGraph = 'TGraph', clTMultiGraph = 'TMultiGraph', clTCutG = 'TCutG',
+      clTGraphAsymmErrors = 'TGraphAsymmErrors',
       clTGraph2DErrors = 'TGraph2DErrors', clTGraph2DAsymmErrors = 'TGraph2DAsymmErrors',
       clTGraphPolar = 'TGraphPolar', clTGraphPolargram = 'TGraphPolargram', clTGraphTime = 'TGraphTime',
       clTPave = 'TPave', clTPaveText = 'TPaveText', clTPaveStats = 'TPaveStats', clTPavesText = 'TPavesText',
@@ -1300,7 +1301,8 @@ const prROOT = 'ROOT.', clTObject = 'TObject', clTNamed = 'TNamed', clTString = 
       clTLegend = 'TLegend', clTLegendEntry = 'TLegendEntry',
       clTPaletteAxis = 'TPaletteAxis', clTImagePalette = 'TImagePalette',
       clTText = 'TText', clTLink = 'TLink', clTLatex = 'TLatex', clTMathText = 'TMathText', clTAnnotation = 'TAnnotation',
-      clTColor = 'TColor', clTLine = 'TLine', clTMarker = 'TMarker', clTBox = 'TBox', clTPolyLine = 'TPolyLine',
+      clTEllipse = 'TEllipse', clTArc = 'TArc',
+      clTColor = 'TColor', clTLine = 'TLine', clTArrow = 'TArrow', clTMarker = 'TMarker', clTBox = 'TBox', clTPolyLine = 'TPolyLine',
       clTPolyLine3D = 'TPolyLine3D', clTPolyMarker3D = 'TPolyMarker3D',
       clTAttPad = 'TAttPad', clTPad = 'TPad', clTCanvas = 'TCanvas', clTFrame = 'TFrame', clTAttCanvas = 'TAttCanvas',
       clTGaxis = 'TGaxis', clTAttAxis = 'TAttAxis', clTAxis = 'TAxis', clTStyle = 'TStyle',
@@ -1365,6 +1367,11 @@ function create$1(typename, target) {
          create$1(clTAttLine, obj);
          extend$1(obj, { fX1: 0, fX2: 1, fY1: 0, fY2: 1 });
          break;
+      case clTArrow:
+         create$1(clTLine, obj);
+         create$1(clTAttFill, obj);
+         extend$1(obj, { fAngle: 60, fArrowSize: 0.02, fOption: '>' });
+         break;
       case clTMarker:
          create$1(clTObject, obj);
          create$1(clTAttMarker, obj);
@@ -1375,6 +1382,15 @@ function create$1(typename, target) {
          create$1(clTAttLine, obj);
          create$1(clTAttFill, obj);
          extend$1(obj, { fX1: 0, fX2: 1, fY1: 0, fY2: 1 });
+         break;
+      case clTEllipse:
+         create$1(clTObject, obj);
+         create$1(clTAttLine, obj);
+         create$1(clTAttFill, obj);
+         extend$1(obj, { fX1: 0, fY1: 0, fR1: 0, fR2: 0, fPhimin: 0, fPhimax: 360, fTheta: 0 });
+         break;
+      case clTArc:
+         create$1(clTEllipse, obj);
          break;
       case clTPave:
          create$1(clTBox, obj);
@@ -1424,7 +1440,7 @@ function create$1(typename, target) {
       case clTLatex:
          create$1(clTText, obj);
          create$1(clTAttLine, obj);
-         extend$1(obj, { fLimitFactorSize: 3 });
+         extend$1(obj, { fFactorSize: 1.5, fFactorPos: 0.6, fLimitFactorSize: 3 });
          break;
       case clTObjString:
          create$1(clTObject, obj);
@@ -1492,7 +1508,7 @@ function create$1(typename, target) {
          extend$1(obj, { fFunctions: create$1(clTList), fHistogram: null,
                        fMaxSize: 0, fMaximum: kNoZoom, fMinimum: kNoZoom, fNpoints: 0, fX: [], fY: [] });
          break;
-      case 'TGraphAsymmErrors':
+      case clTGraphAsymmErrors:
          create$1(clTGraph, obj);
          extend$1(obj, { fEXlow: [], fEXhigh: [], fEYlow: [], fEYhigh: [] });
          break;
@@ -2203,6 +2219,8 @@ atob_func: atob_func,
 browser: browser,
 btoa_func: btoa_func,
 clTAnnotation: clTAnnotation,
+clTArc: clTArc,
+clTArrow: clTArrow,
 clTAttCanvas: clTAttCanvas,
 clTAttFill: clTAttFill,
 clTAttLine: clTAttLine,
@@ -2215,6 +2233,7 @@ clTClonesArray: clTClonesArray,
 clTColor: clTColor,
 clTCutG: clTCutG,
 clTDiamond: clTDiamond,
+clTEllipse: clTEllipse,
 clTF1: clTF1,
 clTF12: clTF12,
 clTF2: clTF2,
@@ -2228,6 +2247,7 @@ clTGeoVolume: clTGeoVolume,
 clTGraph: clTGraph,
 clTGraph2DAsymmErrors: clTGraph2DAsymmErrors,
 clTGraph2DErrors: clTGraph2DErrors,
+clTGraphAsymmErrors: clTGraphAsymmErrors,
 clTGraphPolar: clTGraphPolar,
 clTGraphPolargram: clTGraphPolargram,
 clTGraphTime: clTGraphTime,
@@ -84187,6 +84207,8 @@ function showPainterMenu(evnt, painter, kind) {
          kind = undefined;
       else if (isFunc(painter.bringToFront))
          menu.add('Bring to front', () => painter.bringToFront(true));
+      if (painter.$manual_created)
+         menu.add('Delete', () => painter.removeFromPadPrimitives());
       if (kind === kToFront)
          kind = undefined;
       return painter.fillObjectExecMenu(menu, kind);
@@ -86654,6 +86676,32 @@ class FrameInteractive extends TooltipHandler {
       return this;
    }
 
+   /** @summary Handle text editing in newly created object until Enter is pressed */
+   textEditing(key) {
+      if (!this.edit_object)
+         return false;
+
+      const lbl = (this.edit_object._typename === clTLatex) ? this.edit_object : this.edit_object.fLines?.arr[0],
+            len = lbl.fTitle.length,
+            has_esc = (len > 0) && (lbl.fTitle[len - 1] === '>'),
+            is_enter = key === 'Enter';
+      if (has_esc)
+         lbl.fTitle = lbl.fTitle.slice(0, len - 1);
+
+      if (key.length === 1)
+         lbl.fTitle += key;
+      if (has_esc && (!is_enter || (lbl.fTitle.length === 0)))
+         lbl.fTitle += '>';
+
+      this.edit_painter?.redraw();
+      if (is_enter) {
+         this.getPadPainter()?.addNewObject(this.edit_object);
+         delete this.edit_object;
+         delete this.edit_painter;
+      }
+      return true;
+   }
+
    /** @summary Handle key press */
    processKeyPress(evnt) {
       // no custom keys handling when menu is present
@@ -86664,6 +86712,9 @@ class FrameInteractive extends TooltipHandler {
             main = this.selectDom(),
             pp = this.getPadPainter();
       let key = evnt.key;
+
+      if (this.edit_object && this.edit_painter)
+         return this.textEditing(key);
 
       if (!settings.HandleKeys || main.empty() || (this.isEnabledKeys() === false) ||
           (getActivePad() !== pp) || (allowed.indexOf(key) < 0))
@@ -86825,6 +86876,11 @@ class FrameInteractive extends TooltipHandler {
          this.zoom(xmin, xmax, ymin, ymax);
    }
 
+   /** @summary Start insert of new object of specified class */
+   startInsert(clname) {
+      this.insert_class = clname;
+   }
+
    /** @summary Start mouse rect zooming */
    startRectSel(evnt) {
       // ignore when touch selection is activated
@@ -86832,7 +86888,16 @@ class FrameInteractive extends TooltipHandler {
          return;
 
       const frame = this.getFrameSvg(),
-            pos = pointer(evnt, frame.node());
+            pos = pointer(evnt, frame.node()),
+            pos0 = pointer(evnt, this.getCanvSvg().node()),
+            clname = this.insert_class;
+
+      // insert mode always cleared by first click
+      delete this.insert_class;
+
+      // if was started editing - complete it now
+      if (this.edit_object && this.edit_painter)
+         this.textEditing('Enter');
 
       if ((evnt.buttons === 3) || (evnt.button === 1)) {
          this.clearInteractiveElements();
@@ -86862,7 +86927,7 @@ class FrameInteractive extends TooltipHandler {
       this.zoom_lastpos = pos;
       this.zoom_curr = [Math.max(0, Math.min(w, pos[0])), Math.max(0, Math.min(h, pos[1]))];
 
-      this.zoom_origin = [0, 0];
+      this.zoom_origin = [0, 0, 0, 0];
       this.zoom_second = false;
       this.zoom_rect = null;
 
@@ -86878,13 +86943,65 @@ class FrameInteractive extends TooltipHandler {
          this.zoom_origin[0] = this.zoom_curr[0];
          this.zoom_curr[0] += 1;
          this.zoom_curr[1] = h;
-      } else if (evnt.ctrlKey && this.$can_drag && isFunc(this.shiftFrame)) {
-         this.zoom_kind = 11; // moving frame
-         this.zoom_origin = pointer(evnt, this.getCanvSvg().node());
+      } else if (clname) {
+         this.zoom_kind = 22; // inserting object
+         const gr = this.getGrFuncs(),
+               x1 = gr.revertAxis('x', pos[0]),
+               y1 = gr.revertAxis('y', pos[1]),
+               obj = create$1(clname),
+               pp = this.getPadPainter();
+         if (clname === clTLatex) {
+            obj.fTitle = '>';
+            obj.fX = x1;
+            obj.fY = y1;
+            obj.fTextSize = 0.05;
+            obj.fTextFont = 62;
+            this.zoom_kind = 0;
+            this.edit_object = obj;
+         } else {
+            if (clname === clTPaveText) {
+               obj.fInit = 0;
+               obj.fOption = 'br';
+               obj.fBorderSize = 4;
+               const lbl = create$1(clTLatex);
+               lbl.fTitle = '>';
+               obj.fLines.Add(lbl);
+               obj.fX1 = obj.fX2 = x1;
+               obj.fY1 = obj.fY2 = y1;
+            } else if ((clname === clTEllipse) || (clname === clTArc)) {
+               obj.fX1 = x1;
+               obj.fY1 = y1;
+               obj.fFillColor = 11;
+               obj.fFillStyle = 1001;
+               if (clname === clTArc) {
+                  obj.fPhimin = 45;
+                  obj.fPhimax = 315;
+               }
+            } else {
+               obj.fX1 = obj.fX2 = x1;
+               obj.fY1 = obj.fY2 = y1;
+            }
+            this.zoom_object_x1 = x1;
+            this.zoom_object_y1 = y1;
+            this.zoom_gtfuncs = gr;
+            this.zoom_object = obj;
+            this.zoom_painter = null;
+         }
+         pp.drawObject(pp, obj, '').then(op => {
+            if (this.zoom_kind)
+               this.zoom_painter = op;
+            else
+               this.edit_painter = op;
+            op.$manual_created = true; // will remove with next web canvas update
+         });
       } else {
          this.zoom_kind = 1; // x and y
          this.zoom_origin[0] = this.zoom_curr[0];
          this.zoom_origin[1] = this.zoom_curr[1];
+         this.zoom_origin[2] = pos0[0];
+         this.zoom_origin[3] = pos0[1];
+         if (evnt.ctrlKey && this.$can_drag && isFunc(this.shiftFrame))
+            this.startFrameMove();
       }
 
       if (!evnt.$emul) {
@@ -86892,19 +87009,47 @@ class FrameInteractive extends TooltipHandler {
                           .on('mouseup.zoomRect', evnt2 => this.endRectSel(evnt2), true);
       }
 
-
       // disable tooltips in frame painter
       setPainterTooltipEnabled(this, false);
 
       evnt.stopPropagation();
 
-      if ((this.zoom_kind !== 1) && (this.zoom_kind !== 11))
-         return postponePromise(() => this.startLabelsMove(), 500);
+      // if nothing happens for 1500 ms, automatically starts frame dragging
+      if ((this.zoom_kind === 1) && this.$can_drag && isFunc(this.shiftFrame)) {
+         const id = internals.id_counter++;
+         this.zoom_postpone_id = id;
+         return postponePromise(() => this.startFrameMove(id), 1000);
+      }
+
+      if ((this.zoom_kind === 2) && (this.zoom_kind === 3)) {
+         const id = internals.id_counter++;
+         this.zoom_postpone_id = id;
+         return postponePromise(() => this.startLabelsMove(id), 500);
+      }
+   }
+
+   /** @summary Starts frame move */
+   startFrameMove(id) {
+      if (this.zoom_rect || (this.zoom_kind !== 1))
+         return;
+      if (id && (id !== this.zoom_postpone_id))
+         return;
+      this.zoom_kind = 11; // moving frame
+      this.zoom_rect =
+         this.getFrameSvg()
+             .append('rect')
+             .style('pointer-events', 'none')
+             .call(addHighlightStyle, true)
+             .attr('x', 0).attr('y', 0)
+             .attr('width', this.getFrameWidth())
+             .attr('height', this.getFrameHeight());
    }
 
    /** @summary Starts labels move */
-   startLabelsMove() {
-      if (this.zoom_rect)
+   startLabelsMove(id) {
+      if (this.zoom_rect || ((this.zoom_kind !== 2) && (this.zoom_kind !== 3)))
+         return;
+      if (id && (id !== this.zoom_postpone_id))
          return;
 
       const handle = (this.zoom_kind === 2) ? this.x_handle : this.y_handle;
@@ -86925,14 +87070,38 @@ class FrameInteractive extends TooltipHandler {
 
       if (this.zoom_kind === 11) {
          const m0 = pointer(evnt, this.getCanvSvg().node());
-         return this.shiftFrame(m0[0] - this.zoom_origin[0], m0[1] - this.zoom_origin[1]);
+         return this.shiftFrame(m0[0] - this.zoom_origin[2], m0[1] - this.zoom_origin[3]);
       }
 
-      const m = pointer(evnt, this.getFrameSvg().node());
+      const frame = this.getFrameSvg(),
+            m = pointer(evnt, frame.node());
 
       if (this.zoom_labels)
          return this.zoom_labels.processLabelsMove('move', m);
 
+      if (this.zoom_kind === 22) {
+         const x2 = this.zoom_gtfuncs.revertAxis('x', m[0]),
+               y2 = this.zoom_gtfuncs.revertAxis('y', m[1]),
+               clname = this.zoom_object._typename;
+
+         if ((clname === clTLine) || (clname === clTArrow)) {
+            this.zoom_object.fX2 = x2;
+            this.zoom_object.fY2 = y2;
+         } else if ((clname === clTEllipse) || (clname === clTArc)) {
+            this.zoom_object.fX1 = (this.zoom_object_x1 + x2) / 2;
+            this.zoom_object.fY1 = (this.zoom_object_y1 + y2) / 2;
+            this.zoom_object.fR1 = Math.abs(this.zoom_object_x1 - x2) / 2;
+            this.zoom_object.fR2 = Math.abs(this.zoom_object_y1 - y2) / 2;
+         } else {
+            this.zoom_object.fX1 = Math.min(this.zoom_object_x1, x2);
+            this.zoom_object.fX2 = Math.max(this.zoom_object_x1, x2);
+            this.zoom_object.fY1 = Math.min(this.zoom_object_y1, y2);
+            this.zoom_object.fY2 = Math.max(this.zoom_object_y1, y2);
+         }
+         if (this.zoom_object.fInit)
+            this.zoom_object.fInit = 0;
+         return this.zoom_painter?.redraw();
+      }
 
       this.zoom_lastpos[0] = m[0];
       this.zoom_lastpos[1] = m[1];
@@ -86963,10 +87132,9 @@ class FrameInteractive extends TooltipHandler {
          if ((this.zoom_kind !== 1) && ((w < 2) || (h < 2)))
             return;
 
-         this.zoom_rect = this.getFrameSvg()
-                              .append('rect')
-                              .style('pointer-events', 'none')
-                              .call(addHighlightStyle, true);
+         this.zoom_rect = frame.append('rect')
+                               .style('pointer-events', 'none')
+                               .call(addHighlightStyle, true);
       }
 
       this.zoom_rect.attr('x', x).attr('y', y).attr('width', w).attr('height', h);
@@ -86993,8 +87161,14 @@ class FrameInteractive extends TooltipHandler {
          // do nothing special - just stop dragging
          const m0 = pointer(evnt, this.getCanvSvg().node());
          kind = 0;
-         this.shiftFrame(m0[0] - this.zoom_origin[0], m0[1] - this.zoom_origin[1], true);
+         this.shiftFrame(m0[0] - this.zoom_origin[2], m0[1] - this.zoom_origin[3], true);
          pr = this.sizeChanged();
+      } else if (kind === 22) {
+         if (this.zoom_object._typename === clTPaveText) {
+            this.edit_painter = this.zoom_painter;
+            this.edit_object = this.zoom_object;
+         } else
+            this.getPadPainter()?.addNewObject(this.zoom_object);
       } else {
          const changed = [this.can_zoom_x, this.can_zoom_y];
          m[0] = Math.max(0, Math.min(this.getFrameWidth(), m[0]));
@@ -87510,6 +87684,10 @@ class FrameInteractive extends TooltipHandler {
       delete this.zoom_origin;
       delete this.zoom_lastpos;
       delete this.zoom_labels;
+      delete this.zoom_gtfuncs;
+      delete this.zoom_object;
+      delete this.zoom_painter;
+      delete this.zoom_postpone_id;
 
       // enable tooltip in frame painter
       setPainterTooltipEnabled(this, true);
@@ -88693,6 +88871,10 @@ class TFramePainter extends FrameInteractive {
       menu.add('Unzoom all', () => this.unzoom('all'));
 
       if (pad) {
+         menu.sub('Insert');
+         [clTLatex, clTLine, clTArrow, clTBox, clTEllipse, clTArc, clTPaveText].forEach(name => menu.add(name, name, arg => this.startInsert(arg)));
+         menu.endsub();
+
          menu.addchk(pad.fLogx, 'SetLogx', () => this.toggleAxisLog('x'));
          menu.addchk(pad.fLogy, 'SetLogy', () => this.toggleAxisLog('y'));
 
@@ -92381,6 +92563,16 @@ class TPadPainter extends ObjectPainter {
       }
    }
 
+   /** @summary Add new object to list of primitives
+    * @desc Used with interactive insert functionality, automatically sends copy to TWebCanvas */
+   addNewObject(obj) {
+      const snapid = this.getSnapId();
+      if (snapid)
+         this.getCanvPainter()?.sendWebsocket(`ADD:${snapid}:${toJSON(obj)}`);
+      else
+         this.#pad?.fPrimitives?.Add(obj, '');
+   }
+
    /** @summary Draw single primitive */
    async drawObject(/* dom, obj, opt */) {
       console.log('Not possible to draw object without loading of draw.mjs');
@@ -93228,6 +93420,10 @@ class TPadPainter extends ObjectPainter {
          let i = 0, k = 0;
          while (k < this.#painters.length) {
             const sub = this.#painters[k];
+
+            // marked primitive which was interactively inserted and now will be removed
+            if (sub.$manual_created)
+               break;
 
             // skip check secondary painters or painters without snapid
             if (!sub.hasSnapId() || sub.isSecondary()) {
@@ -109068,7 +109264,6 @@ TH3Painter: TH3Painter
 
 const kNotEditable = BIT(18),   // bit set if graph is non editable
       clTGraphErrors = 'TGraphErrors',
-      clTGraphAsymmErrors = 'TGraphAsymmErrors',
       clTGraphBentErrors = 'TGraphBentErrors',
       clTGraphMultiErrors = 'TGraphMultiErrors';
 
@@ -167341,7 +167536,7 @@ async function import_h() { return Promise.resolve().then(function () { return H
 
 let import_v7 = null, import_geo = null;
 
-const clTGraph2D = 'TGraph2D', clTH2Poly = 'TH2Poly', clTEllipse = 'TEllipse',
+const clTGraph2D = 'TGraph2D', clTH2Poly = 'TH2Poly',
       clTSpline3 = 'TSpline3', clTCanvasWebSnapshot = 'TCanvasWebSnapshot',
       fPrimitives = 'fPrimitives', fFunctions = 'fFunctions';
 
@@ -167413,13 +167608,13 @@ const drawFuncs = { lst: [
    { name: clTSpline3, icon: 'img_tf1', class: () => Promise.resolve().then(function () { return TSplinePainter$1; }).then(h => h.TSplinePainter) },
    { name: 'TSpline5', sameas: clTSpline3 },
    { name: clTEllipse, icon: 'img_graph', draw: () => import_more().then(h => h.drawEllipse), direct: true },
-   { name: 'TArc', sameas: clTEllipse },
+   { name: clTArc, sameas: clTEllipse },
    { name: 'TCrown', sameas: clTEllipse },
    { name: 'TPie', icon: 'img_graph', class: () => Promise.resolve().then(function () { return TPiePainter$1; }).then(h => h.TPiePainter), opt: ';3D' },
    { name: 'TPieSlice', icon: 'img_graph', dummy: true },
    { name: 'TExec', icon: 'img_graph', dummy: true },
    { name: clTLine, icon: 'img_graph', class: () => Promise.resolve().then(function () { return TLinePainter$1; }).then(h => h.TLinePainter) },
-   { name: 'TArrow', icon: 'img_graph', class: () => Promise.resolve().then(function () { return TArrowPainter$1; }).then(h => h.TArrowPainter) },
+   { name: clTArrow, icon: 'img_graph', class: () => Promise.resolve().then(function () { return TArrowPainter$1; }).then(h => h.TArrowPainter) },
    { name: clTPolyLine, icon: 'img_graph', class: () => Promise.resolve().then(function () { return TPolyLinePainter$1; }).then(h => h.TPolyLinePainter), opt: ';F' },
    { name: 'TCurlyLine', sameas: clTPolyLine },
    { name: 'TCurlyArc', sameas: clTPolyLine },
@@ -189772,6 +189967,8 @@ exports.build3d = build3d;
 exports.buildGUI = buildGUI;
 exports.buildSvgCurve = buildSvgCurve;
 exports.clTAnnotation = clTAnnotation;
+exports.clTArc = clTArc;
+exports.clTArrow = clTArrow;
 exports.clTAttCanvas = clTAttCanvas;
 exports.clTAttFill = clTAttFill;
 exports.clTAttLine = clTAttLine;
@@ -189784,6 +189981,7 @@ exports.clTClonesArray = clTClonesArray;
 exports.clTColor = clTColor;
 exports.clTCutG = clTCutG;
 exports.clTDiamond = clTDiamond;
+exports.clTEllipse = clTEllipse;
 exports.clTF1 = clTF1;
 exports.clTF12 = clTF12;
 exports.clTF2 = clTF2;
@@ -189797,6 +189995,7 @@ exports.clTGeoVolume = clTGeoVolume;
 exports.clTGraph = clTGraph;
 exports.clTGraph2DAsymmErrors = clTGraph2DAsymmErrors;
 exports.clTGraph2DErrors = clTGraph2DErrors;
+exports.clTGraphAsymmErrors = clTGraphAsymmErrors;
 exports.clTGraphPolar = clTGraphPolar;
 exports.clTGraphPolargram = clTGraphPolargram;
 exports.clTGraphTime = clTGraphTime;
