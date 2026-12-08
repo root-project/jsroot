@@ -1106,6 +1106,10 @@ class FrameInteractive extends TooltipHandler {
       } else if (evnt.ctrlKey && this.$can_drag && isFunc(this.shiftFrame)) {
          this.zoom_kind = 11; // moving frame
          this.zoom_origin = d3_pointer(evnt, this.getCanvSvg().node());
+         this.zoom_rect = frame.append('rect')
+                               .style('pointer-events', 'none')
+                               .call(addHighlightStyle, true)
+                               .attr('x', 0).attr('y', 0).attr('width', w).attr('height', h);
       } else {
          this.zoom_kind = 1; // x and y
          this.zoom_origin[0] = this.zoom_curr[0];
