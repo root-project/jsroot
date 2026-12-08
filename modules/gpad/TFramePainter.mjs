@@ -1182,7 +1182,7 @@ class FrameInteractive extends TooltipHandler {
                this.zoom_painter = op;
             else
                this.edit_painter = op;
-            op.$tmp_webcanv = true; // will remove with next web canvas update
+            op.$manual_created = true; // will remove with next web canvas update
          });
       } else {
          this.zoom_kind = 1; // x and y
