@@ -1125,7 +1125,10 @@ class FrameInteractive extends TooltipHandler {
          this.zoom_object = line;
          this.zoom_painter = null;
          const pp = this.getPadPainter();
-         pp.drawObject(pp, line, '').then(op => { this.zoom_painter = op; });
+         pp.drawObject(pp, line, '').then(op => {
+            this.zoom_painter = op;
+            op.$tmp_webcanv = true; // will remove with next web canvas update
+         });
       } else if (evnt.ctrlKey && this.$can_drag && isFunc(this.shiftFrame)) {
          this.zoom_kind = 11; // moving frame
          this.zoom_origin = d3_pointer(evnt, this.getCanvSvg().node());

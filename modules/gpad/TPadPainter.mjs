@@ -2224,6 +2224,10 @@ class TPadPainter extends ObjectPainter {
          while (k < this.#painters.length) {
             const sub = this.#painters[k];
 
+            // marked primitive which was interactively inserted and now will be removed
+            if (sub.$tmp_webcanv)
+               break;
+
             // skip check secondary painters or painters without snapid
             if (!sub.hasSnapId() || sub.isSecondary()) {
                k++;
