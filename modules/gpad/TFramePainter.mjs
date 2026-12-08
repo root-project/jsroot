@@ -1790,6 +1790,9 @@ class FrameInteractive extends TooltipHandler {
       delete this.zoom_origin;
       delete this.zoom_lastpos;
       delete this.zoom_labels;
+      delete this.zoom_gtfuncs;
+      delete this.zoom_object;
+      delete this.zoom_painter;
 
       // enable tooltip in frame painter
       setPainterTooltipEnabled(this, true);
