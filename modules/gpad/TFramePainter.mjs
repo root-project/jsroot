@@ -880,6 +880,32 @@ class FrameInteractive extends TooltipHandler {
       return this;
    }
 
+   /** @summary Handle text editing in newly created object until Enter is pressed */
+   textEditing(key) {
+      if (!this.edit_object)
+         return false;
+
+      const lbl = this.edit_object.fLines?.arr[0],
+            len = lbl.fTitle.length,
+            has_esc = (len > 0) && (lbl.fTitle[len - 1] === '>'),
+            is_enter = key === 'Enter';
+      if (has_esc)
+         lbl.fTitle = lbl.fTitle.slice(0, len - 1);
+
+      if (key.length === 1)
+         lbl.fTitle += key;
+      if (has_esc && (!is_enter || (lbl.fTitle.length === 0)))
+         lbl.fTitle += '>';
+
+      this.edit_painter?.redraw();
+      if (is_enter) {
+         this.getPadPainter()?.addNewObject(this.edit_object);
+         delete this.edit_object;
+         delete this.edit_painter;
+      }
+      return true;
+   }
+
    /** @summary Handle key press */
    processKeyPress(evnt) {
       // no custom keys handling when menu is present
@@ -890,6 +916,9 @@ class FrameInteractive extends TooltipHandler {
             main = this.selectDom(),
             pp = this.getPadPainter();
       let key = evnt.key;
+
+      if (this.edit_object && this.edit_painter)
+         return this.textEditing(key);
 
       if (!settings.HandleKeys || main.empty() || (this.isEnabledKeys() === false) ||
           (getActivePad() !== pp) || (allowed.indexOf(key) < 0))
@@ -1069,6 +1098,10 @@ class FrameInteractive extends TooltipHandler {
 
       // insert mode always cleared by first click
       delete this.insert_class;
+
+      // if was started editing - complete it now
+      if (this.edit_object && this.edit_painter)
+         this.textEditing('Enter');
 
       if ((evnt.buttons === 3) || (evnt.button === 1)) {
          this.clearInteractiveElements();
@@ -1302,8 +1335,11 @@ class FrameInteractive extends TooltipHandler {
          this.shiftFrame(m0[0] - this.zoom_origin[2], m0[1] - this.zoom_origin[3], true);
          pr = this.sizeChanged();
       } else if (kind === 22) {
-         const pp = this.getPadPainter();
-         pp.addNewObject(this.zoom_object);
+         if (this.zoom_object._typename === clTPaveText) {
+            this.edit_painter = this.zoom_painter;
+            this.edit_object = this.zoom_object;
+         } else
+            this.getPadPainter()?.addNewObject(this.zoom_object);
       } else {
          const changed = [this.can_zoom_x, this.can_zoom_y];
          m[0] = Math.max(0, Math.min(this.getFrameWidth(), m[0]));
