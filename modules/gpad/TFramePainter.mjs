@@ -1128,8 +1128,8 @@ class FrameInteractive extends TooltipHandler {
             lbl.fTitle = '>';
             obj.fLines.Add(lbl);
          }
-         obj.fX1 = obj.fX2 = x1;
-         obj.fY1 = obj.fY2 = y1;
+         this.zoom_object_x1 = obj.fX1 = obj.fX2 = x1;
+         this.zoom_object_y1 = obj.fY1 = obj.fY2 = y1;
          this.zoom_gtfuncs = gr;
          this.zoom_object = obj;
          this.zoom_painter = null;
@@ -1226,9 +1226,18 @@ class FrameInteractive extends TooltipHandler {
       if (this.zoom_kind === 22) {
          const x2 = this.zoom_gtfuncs.revertAxis('x', m[0]),
                y2 = this.zoom_gtfuncs.revertAxis('y', m[1]);
-         this.zoom_object.fX2 = x2;
-         this.zoom_object.fY2 = y2;
-         this.zoom_object.fInit = 0;
+
+         if (this.zoom_object._typename === clTLine) {
+            this.zoom_object.fX2 = x2;
+            this.zoom_object.fY2 = y2;
+         } else {
+            this.zoom_object.fX1 = Math.min(this.zoom_object_x1, x2);
+            this.zoom_object.fX2 = Math.max(this.zoom_object_x1, x2);
+            this.zoom_object.fY1 = Math.min(this.zoom_object_y1, y2);
+            this.zoom_object.fY2 = Math.max(this.zoom_object_y1, y2);
+         }
+         if (this.zoom_object.fInit)
+            this.zoom_object.fInit = 0;
          return this.zoom_painter?.redraw();
       }
 
