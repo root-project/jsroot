@@ -1293,6 +1293,7 @@ const prROOT = 'ROOT.', clTObject = 'TObject', clTNamed = 'TNamed', clTString = 
       clTLegend = 'TLegend', clTLegendEntry = 'TLegendEntry',
       clTPaletteAxis = 'TPaletteAxis', clTImagePalette = 'TImagePalette',
       clTText = 'TText', clTLink = 'TLink', clTLatex = 'TLatex', clTMathText = 'TMathText', clTAnnotation = 'TAnnotation',
+      clTEllipse = 'TEllipse', clTArc = 'TArc',
       clTColor = 'TColor', clTLine = 'TLine', clTArrow = 'TArrow', clTMarker = 'TMarker', clTBox = 'TBox', clTPolyLine = 'TPolyLine',
       clTPolyLine3D = 'TPolyLine3D', clTPolyMarker3D = 'TPolyMarker3D',
       clTAttPad = 'TAttPad', clTPad = 'TPad', clTCanvas = 'TCanvas', clTFrame = 'TFrame', clTAttCanvas = 'TAttCanvas',
@@ -1373,6 +1374,15 @@ function create(typename, target) {
          create(clTAttLine, obj);
          create(clTAttFill, obj);
          extend(obj, { fX1: 0, fX2: 1, fY1: 0, fY2: 1 });
+         break;
+      case clTEllipse:
+         create(clTObject, obj);
+         create(clTAttLine, obj);
+         create(clTAttFill, obj);
+         extend(obj, { fX1: 0, fY1: 0, fR1: 0, fR2: 0, fPhimin: 0, fPhimax: 360, fTheta: 0 });
+         break;
+      case clTArc:
+         create(clTEllipse, obj);
          break;
       case clTPave:
          create(clTBox, obj);
@@ -2200,6 +2210,7 @@ export { version_id, version_date, version, source_dir, isNodeJs, isBatchMode, s
          clTAttLine, clTAttFill, clTAttMarker, clTAttText,
          clTPave, clTPaveText, clTPavesText, clTPaveStats, clTPaveLabel, clTPaveClass, clTDiamond,
          clTLegend, clTLegendEntry, clTPaletteAxis, clTImagePalette, clTText, clTLink, clTLatex, clTMathText, clTAnnotation, clTMultiGraph,
+         clTEllipse, clTArc,
          clTColor, clTLine, clTArrow, clTMarker, clTBox, clTPolyLine, clTPad, clTCanvas, clTFrame, clTAttCanvas, clTGaxis, clTAxis, clTStyle,
          clTH1, clTH1I, clTH1F, clTH1D, clTH2, clTH2I, clTH2F, clTH2D, clTH3, clTH3I, clTH3F, clTH3D,
          clTProfile, clTProfile2D, clTProfile3D, clTF1, clTF12, clTF2, clTF3, clTHStack,

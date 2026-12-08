@@ -6,6 +6,7 @@ import { loadScript, loadModules, findFunction, internals, settings, getPromise,
          clTPave, clTPaveText, clTPavesText, clTPaveStats, clTPaveLabel, clTPaveClass, clTDiamond, clTLegend, clTPaletteAxis,
          clTText, clTLink, clTLine, clTArrow, clTMarker, clTBox, clTLatex, clTMathText, clTAnnotation, clTMultiGraph, clTH2, clTF1, clTF12, clTF2, clTF3, clTH3,
          clTProfile, clTProfile2D, clTProfile3D, clTFrame, clTTree,
+         clTEllipse, clTArc,
          clTColor, clTHStack, clTGraph, clTGraph2DErrors, clTGraph2DAsymmErrors,
          clTGraphPolar, clTGraphPolargram, clTGraphTime, clTCutG, clTPolyLine, clTPolyLine3D, clTPolyMarker3D,
          clTPad, clTStyle, clTCanvas, clTGaxis, clTGeoVolume, kInspect, nsREX, nsSVG, atob_func } from './core.mjs';
@@ -27,7 +28,7 @@ async function import_h() { return import('./gui/HierarchyPainter.mjs'); }
 
 let import_v7 = null, import_geo = null;
 
-const clTGraph2D = 'TGraph2D', clTH2Poly = 'TH2Poly', clTEllipse = 'TEllipse',
+const clTGraph2D = 'TGraph2D', clTH2Poly = 'TH2Poly',
       clTSpline3 = 'TSpline3', clTCanvasWebSnapshot = 'TCanvasWebSnapshot',
       fPrimitives = 'fPrimitives', fFunctions = 'fFunctions';
 
@@ -99,7 +100,7 @@ const drawFuncs = { lst: [
    { name: clTSpline3, icon: 'img_tf1', class: () => import('./draw/TSplinePainter.mjs').then(h => h.TSplinePainter) },
    { name: 'TSpline5', sameas: clTSpline3 },
    { name: clTEllipse, icon: 'img_graph', draw: () => import_more().then(h => h.drawEllipse), direct: true },
-   { name: 'TArc', sameas: clTEllipse },
+   { name: clTArc, sameas: clTEllipse },
    { name: 'TCrown', sameas: clTEllipse },
    { name: 'TPie', icon: 'img_graph', class: () => import('./draw/TPiePainter.mjs').then(h => h.TPiePainter), opt: ';3D' },
    { name: 'TPieSlice', icon: 'img_graph', dummy: true },
