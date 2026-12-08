@@ -1063,6 +1063,7 @@ class FrameInteractive extends TooltipHandler {
 
       const frame = this.getFrameSvg(),
             pos = d3_pointer(evnt, frame.node()),
+            pos0 = d3_pointer(evnt, this.getCanvSvg().node()),
             clname = this.insert_class;
 
       // insert mode always cleared by first click
@@ -1096,7 +1097,7 @@ class FrameInteractive extends TooltipHandler {
       this.zoom_lastpos = pos;
       this.zoom_curr = [Math.max(0, Math.min(w, pos[0])), Math.max(0, Math.min(h, pos[1]))];
 
-      this.zoom_origin = [0, 0];
+      this.zoom_origin = [0, 0, 0, 0];
       this.zoom_second = false;
       this.zoom_rect = null;
 
@@ -1128,17 +1129,14 @@ class FrameInteractive extends TooltipHandler {
             this.zoom_painter = op;
             op.$tmp_webcanv = true; // will remove with next web canvas update
          });
-      } else if (evnt.ctrlKey && this.$can_drag && isFunc(this.shiftFrame)) {
-         this.zoom_kind = 11; // moving frame
-         this.zoom_origin = d3_pointer(evnt, this.getCanvSvg().node());
-         this.zoom_rect = frame.append('rect')
-                               .style('pointer-events', 'none')
-                               .call(addHighlightStyle, true)
-                               .attr('x', 0).attr('y', 0).attr('width', w).attr('height', h);
       } else {
          this.zoom_kind = 1; // x and y
          this.zoom_origin[0] = this.zoom_curr[0];
          this.zoom_origin[1] = this.zoom_curr[1];
+         this.zoom_origin[2] = pos0[0];
+         this.zoom_origin[3] = pos0[1];
+         if (evnt.ctrlKey && this.$can_drag && isFunc(this.shiftFrame))
+            this.startFrameMove();
       }
 
       if (!evnt.$emul) {
@@ -1151,13 +1149,32 @@ class FrameInteractive extends TooltipHandler {
 
       evnt.stopPropagation();
 
-      if ((this.zoom_kind !== 1) && (this.zoom_kind !== 11))
+      // if nothing happens for 1500 ms, automatically starts frame dragging
+      if ((this.zoom_kind === 1) && this.$can_drag && isFunc(this.shiftFrame))
+         return postponePromise(() => this.startFrameMove(), 1000);
+
+      if ((this.zoom_kind === 2) && (this.zoom_kind === 3))
          return postponePromise(() => this.startLabelsMove(), 500);
+   }
+
+   /** @summary Starts frame move */
+   startFrameMove() {
+      if (this.zoom_rect || (this.zoom_kind !== 1))
+         return;
+      this.zoom_kind = 11; // moving frame
+      this.zoom_rect =
+         this.getFrameSvg()
+             .append('rect')
+             .style('pointer-events', 'none')
+             .call(addHighlightStyle, true)
+             .attr('x', 0).attr('y', 0)
+             .attr('width', this.getFrameWidth())
+             .attr('height', this.getFrameHeight());
    }
 
    /** @summary Starts labels move */
    startLabelsMove() {
-      if (this.zoom_rect)
+      if (this.zoom_rect || ((this.zoom_kind !== 2) && (this.zoom_kind !== 3)))
          return;
 
       const handle = (this.zoom_kind === 2) ? this.x_handle : this.y_handle;
@@ -1178,10 +1195,11 @@ class FrameInteractive extends TooltipHandler {
 
       if (this.zoom_kind === 11) {
          const m0 = d3_pointer(evnt, this.getCanvSvg().node());
-         return this.shiftFrame(m0[0] - this.zoom_origin[0], m0[1] - this.zoom_origin[1]);
+         return this.shiftFrame(m0[0] - this.zoom_origin[2], m0[1] - this.zoom_origin[3]);
       }
 
-      const m = d3_pointer(evnt, this.getFrameSvg().node());
+      const frame = this.getFrameSvg(),
+            m = d3_pointer(evnt, frame.node());
 
       if (this.zoom_labels)
          return this.zoom_labels.processLabelsMove('move', m);
@@ -1223,10 +1241,9 @@ class FrameInteractive extends TooltipHandler {
          if ((this.zoom_kind !== 1) && ((w < 2) || (h < 2)))
             return;
 
-         this.zoom_rect = this.getFrameSvg()
-                              .append('rect')
-                              .style('pointer-events', 'none')
-                              .call(addHighlightStyle, true);
+         this.zoom_rect = frame.append('rect')
+                               .style('pointer-events', 'none')
+                               .call(addHighlightStyle, true);
       }
 
       this.zoom_rect.attr('x', x).attr('y', y).attr('width', w).attr('height', h);
@@ -1253,7 +1270,7 @@ class FrameInteractive extends TooltipHandler {
          // do nothing special - just stop dragging
          const m0 = d3_pointer(evnt, this.getCanvSvg().node());
          kind = 0;
-         this.shiftFrame(m0[0] - this.zoom_origin[0], m0[1] - this.zoom_origin[1], true);
+         this.shiftFrame(m0[0] - this.zoom_origin[2], m0[1] - this.zoom_origin[3], true);
          pr = this.sizeChanged();
       } else if (kind === 22) {
          const pp = this.getPadPainter();
