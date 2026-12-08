@@ -1,5 +1,5 @@
 import { gStyle, settings, internals, isFunc, isStr, postponePromise, browser,
-         clTAxis, clTFrame, kNoZoom, urlClassPrefix, clTLine, create } from '../core.mjs';
+         clTAxis, clTFrame, kNoZoom, urlClassPrefix, clTLine, clTBox, create } from '../core.mjs';
 import { select as d3_select, pointer as d3_pointer,
          pointers as d3_pointers, drag as d3_drag, rgb as d3_rgb } from '../d3.mjs';
 import { getElementRect, getAbsPosInCanvas, makeTranslate, addHighlightStyle, getBoxDecorations } from '../base/BasePainter.mjs';
@@ -1052,7 +1052,6 @@ class FrameInteractive extends TooltipHandler {
 
    /** @summary Start insert of new object of specified class */
    startInsert(clname) {
-      console.log('start insert of', clname);
       this.insert_class = clname;
    }
 
@@ -1118,7 +1117,7 @@ class FrameInteractive extends TooltipHandler {
          const gr = this.getGrFuncs(),
                x1 = gr.revertAxis('x', pos[0]),
                y1 = gr.revertAxis('y', pos[1]),
-               line = create(clTLine);
+               line = create(clname);
          line.fX1 = line.fX2 = x1;
          line.fY1 = line.fY2 = y1;
          this.zoom_gtfuncs = gr;
@@ -2958,7 +2957,7 @@ class TFramePainter extends FrameInteractive {
 
       if (pad) {
          menu.sub('Insert');
-         [clTLine].forEach(name => menu.add(name, name, arg => this.startInsert(arg)));
+         [clTLine, clTBox].forEach(name => menu.add(name, name, arg => this.startInsert(arg)));
          menu.endsub();
 
          menu.addchk(pad.fLogx, 'SetLogx', () => this.toggleAxisLog('x'));
