@@ -885,7 +885,7 @@ class FrameInteractive extends TooltipHandler {
       if (!this.edit_object)
          return false;
 
-      const lbl = this.edit_object.fLines?.arr[0],
+      const lbl = (this.edit_object._typename === clTLatex) ? this.edit_object : this.edit_object.fLines?.arr[0],
             len = lbl.fTitle.length,
             has_esc = (len > 0) && (lbl.fTitle[len - 1] === '>'),
             is_enter = key === 'Enter';
@@ -1152,23 +1152,36 @@ class FrameInteractive extends TooltipHandler {
          const gr = this.getGrFuncs(),
                x1 = gr.revertAxis('x', pos[0]),
                y1 = gr.revertAxis('y', pos[1]),
-               obj = create(clname);
-         if (clname === clTPaveText) {
-            obj.fInit = 0;
-            obj.fOption = 'br';
-            obj.fBorderSize = 4;
-            const lbl = create(clTLatex);
-            lbl.fTitle = '>';
-            obj.fLines.Add(lbl);
+               obj = create(clname),
+               pp = this.getPadPainter();
+         if (clname === clTLatex) {
+            obj.fTitle = '>';
+            obj.fX = x1;
+            obj.fY = y1;
+            obj.fTextSize = 0.05;
+            obj.fTextFont = 62;
+            this.zoom_kind = 0;
+            this.edit_object = obj;
+         } else {
+            if (clname === clTPaveText) {
+               obj.fInit = 0;
+               obj.fOption = 'br';
+               obj.fBorderSize = 4;
+               const lbl = create(clTLatex);
+               lbl.fTitle = '>';
+               obj.fLines.Add(lbl);
+            }
+            this.zoom_object_x1 = obj.fX1 = obj.fX2 = x1;
+            this.zoom_object_y1 = obj.fY1 = obj.fY2 = y1;
+            this.zoom_gtfuncs = gr;
+            this.zoom_object = obj;
+            this.zoom_painter = null;
          }
-         this.zoom_object_x1 = obj.fX1 = obj.fX2 = x1;
-         this.zoom_object_y1 = obj.fY1 = obj.fY2 = y1;
-         this.zoom_gtfuncs = gr;
-         this.zoom_object = obj;
-         this.zoom_painter = null;
-         const pp = this.getPadPainter();
          pp.drawObject(pp, obj, '').then(op => {
-            this.zoom_painter = op;
+            if (this.zoom_kind)
+               this.zoom_painter = op;
+            else
+               this.edit_painter = op;
             op.$tmp_webcanv = true; // will remove with next web canvas update
          });
       } else {
@@ -3043,7 +3056,7 @@ class TFramePainter extends FrameInteractive {
 
       if (pad) {
          menu.sub('Insert');
-         [clTLine, clTBox, clTPaveText].forEach(name => menu.add(name, name, arg => this.startInsert(arg)));
+         [clTLine, clTBox, clTLatex, clTPaveText].forEach(name => menu.add(name, name, arg => this.startInsert(arg)));
          menu.endsub();
 
          menu.addchk(pad.fLogx, 'SetLogx', () => this.toggleAxisLog('x'));
