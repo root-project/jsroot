@@ -1,5 +1,6 @@
 import { gStyle, settings, internals, isFunc, isStr, postponePromise, browser,
-         clTAxis, clTFrame, kNoZoom, urlClassPrefix, clTLine, clTBox, create } from '../core.mjs';
+         clTAxis, clTFrame, kNoZoom, urlClassPrefix,
+         clTLine, clTBox, clTPaveText, create, clTLatex } from '../core.mjs';
 import { select as d3_select, pointer as d3_pointer,
          pointers as d3_pointers, drag as d3_drag, rgb as d3_rgb } from '../d3.mjs';
 import { getElementRect, getAbsPosInCanvas, makeTranslate, addHighlightStyle, getBoxDecorations } from '../base/BasePainter.mjs';
@@ -1118,14 +1119,22 @@ class FrameInteractive extends TooltipHandler {
          const gr = this.getGrFuncs(),
                x1 = gr.revertAxis('x', pos[0]),
                y1 = gr.revertAxis('y', pos[1]),
-               line = create(clname);
-         line.fX1 = line.fX2 = x1;
-         line.fY1 = line.fY2 = y1;
+               obj = create(clname);
+         if (clname === clTPaveText) {
+            obj.fInit = 0;
+            obj.fOption = 'br';
+            obj.fBorderSize = 4;
+            const lbl = create(clTLatex);
+            lbl.fTitle = '>';
+            obj.fLines.Add(lbl);
+         }
+         obj.fX1 = obj.fX2 = x1;
+         obj.fY1 = obj.fY2 = y1;
          this.zoom_gtfuncs = gr;
-         this.zoom_object = line;
+         this.zoom_object = obj;
          this.zoom_painter = null;
          const pp = this.getPadPainter();
-         pp.drawObject(pp, line, '').then(op => {
+         pp.drawObject(pp, obj, '').then(op => {
             this.zoom_painter = op;
             op.$tmp_webcanv = true; // will remove with next web canvas update
          });
@@ -1219,6 +1228,7 @@ class FrameInteractive extends TooltipHandler {
                y2 = this.zoom_gtfuncs.revertAxis('y', m[1]);
          this.zoom_object.fX2 = x2;
          this.zoom_object.fY2 = y2;
+         this.zoom_object.fInit = 0;
          return this.zoom_painter?.redraw();
       }
 
@@ -2988,7 +2998,7 @@ class TFramePainter extends FrameInteractive {
 
       if (pad) {
          menu.sub('Insert');
-         [clTLine, clTBox].forEach(name => menu.add(name, name, arg => this.startInsert(arg)));
+         [clTLine, clTBox, clTPaveText].forEach(name => menu.add(name, name, arg => this.startInsert(arg)));
          menu.endsub();
 
          menu.addchk(pad.fLogx, 'SetLogx', () => this.toggleAxisLog('x'));
