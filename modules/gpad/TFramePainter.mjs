@@ -1,5 +1,5 @@
 import { gStyle, settings, internals, isFunc, isStr, postponePromise, browser,
-         clTAxis, clTFrame, kNoZoom, urlClassPrefix } from '../core.mjs';
+         clTAxis, clTFrame, kNoZoom, urlClassPrefix, clTLine, create } from '../core.mjs';
 import { select as d3_select, pointer as d3_pointer,
          pointers as d3_pointers, drag as d3_drag, rgb as d3_rgb } from '../d3.mjs';
 import { getElementRect, getAbsPosInCanvas, makeTranslate, addHighlightStyle, getBoxDecorations } from '../base/BasePainter.mjs';
@@ -1050,6 +1050,12 @@ class FrameInteractive extends TooltipHandler {
          this.zoom(xmin, xmax, ymin, ymax);
    }
 
+   /** @summary Start insert of new object of specified class */
+   startInsert(clname) {
+      console.log('start insert of', clname);
+      this.insert_class = clname;
+   }
+
    /** @summary Start mouse rect zooming */
    startRectSel(evnt) {
       // ignore when touch selection is activated
@@ -1057,7 +1063,11 @@ class FrameInteractive extends TooltipHandler {
          return;
 
       const frame = this.getFrameSvg(),
-            pos = d3_pointer(evnt, frame.node());
+            pos = d3_pointer(evnt, frame.node()),
+            clname = this.insert_class;
+
+      // insert mode always cleared by first click
+      delete this.insert_class;
 
       if ((evnt.buttons === 3) || (evnt.button === 1)) {
          this.clearInteractiveElements();
@@ -1103,6 +1113,19 @@ class FrameInteractive extends TooltipHandler {
          this.zoom_origin[0] = this.zoom_curr[0];
          this.zoom_curr[0] += 1;
          this.zoom_curr[1] = h;
+      } else if (clname) {
+         this.zoom_kind = 22; // inserting object
+         const gr = this.getGrFuncs(),
+               x1 = gr.revertAxis('x', pos[0]),
+               y1 = gr.revertAxis('y', pos[1]),
+               line = create(clTLine);
+         line.fX1 = line.fX2 = x1;
+         line.fY1 = line.fY2 = y1;
+         this.zoom_gtfuncs = gr;
+         this.zoom_object = line;
+         this.zoom_painter = null;
+         const pp = this.getPadPainter();
+         pp.drawObject(pp, line, '').then(op => { this.zoom_painter = op; });
       } else if (evnt.ctrlKey && this.$can_drag && isFunc(this.shiftFrame)) {
          this.zoom_kind = 11; // moving frame
          this.zoom_origin = d3_pointer(evnt, this.getCanvSvg().node());
@@ -1120,7 +1143,6 @@ class FrameInteractive extends TooltipHandler {
          d3_select(window).on('mousemove.zoomRect', evnt2 => this.moveRectSel(evnt2))
                           .on('mouseup.zoomRect', evnt2 => this.endRectSel(evnt2), true);
       }
-
 
       // disable tooltips in frame painter
       setPainterTooltipEnabled(this, false);
@@ -1162,6 +1184,13 @@ class FrameInteractive extends TooltipHandler {
       if (this.zoom_labels)
          return this.zoom_labels.processLabelsMove('move', m);
 
+      if (this.zoom_kind === 22) {
+         const x2 = this.zoom_gtfuncs.revertAxis('x', m[0]),
+               y2 = this.zoom_gtfuncs.revertAxis('y', m[1]);
+         this.zoom_object.fX2 = x2;
+         this.zoom_object.fY2 = y2;
+         return this.zoom_painter?.redraw();
+      }
 
       this.zoom_lastpos[0] = m[0];
       this.zoom_lastpos[1] = m[1];
@@ -1224,6 +1253,9 @@ class FrameInteractive extends TooltipHandler {
          kind = 0;
          this.shiftFrame(m0[0] - this.zoom_origin[0], m0[1] - this.zoom_origin[1], true);
          pr = this.sizeChanged();
+      } else if (kind === 22) {
+         const pp = this.getPadPainter();
+         pp.addNewObject(this.zoom_object);
       } else {
          const changed = [this.can_zoom_x, this.can_zoom_y];
          m[0] = Math.max(0, Math.min(this.getFrameWidth(), m[0]));
@@ -2922,6 +2954,10 @@ class TFramePainter extends FrameInteractive {
       menu.add('Unzoom all', () => this.unzoom('all'));
 
       if (pad) {
+         menu.sub('Insert');
+         [clTLine].forEach(name => menu.add(name, name, arg => this.startInsert(arg)));
+         menu.endsub();
+
          menu.addchk(pad.fLogx, 'SetLogx', () => this.toggleAxisLog('x'));
          menu.addchk(pad.fLogy, 'SetLogy', () => this.toggleAxisLog('y'));
 

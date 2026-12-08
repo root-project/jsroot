@@ -1365,6 +1365,17 @@ class TPadPainter extends ObjectPainter {
       }
    }
 
+   /** @summary Add new object to list of primitives
+    * @desc Used with interactive insert functionality, automatically sends copy to TWebCanvas */
+   addNewObject(obj) {
+      this.#pad?.fPrimitives?.Add(obj, '');
+      const snapid = this.getSnapId(),
+            cp = this.getCanvPainter(),
+            json = toJSON(obj);
+      if (snapid)
+         cp?.sendWebsocket(`ADD:${snapid}:${json}`);
+   }
+
    /** @summary Draw single primitive */
    async drawObject(/* dom, obj, opt */) {
       console.log('Not possible to draw object without loading of draw.mjs');
