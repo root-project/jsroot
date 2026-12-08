@@ -1,6 +1,6 @@
-import { BIT, create, createHistogram, isStr, clTH1, clTH2, clTH2F, kNoStats } from '../core.mjs';
+import { BIT, create, createHistogram, isStr, clTH1, clTH2, clTH2F, clTGraphAsymmErrors, kNoStats } from '../core.mjs';
 import { ObjectPainter } from '../base/ObjectPainter.mjs';
-import { TGraphPainter, clTGraphAsymmErrors } from '../hist2d/TGraphPainter.mjs';
+import { TGraphPainter } from '../hist2d/TGraphPainter.mjs';
 import { TF1Painter } from './TF1Painter.mjs';
 import { TH1Painter } from './TH1Painter.mjs';
 import { TH2Painter } from './TH2Painter.mjs';

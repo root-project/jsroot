@@ -1,5 +1,7 @@
-import { gStyle, BIT, settings, create, createHistogram, setHistogramTitle, isFunc, isStr,
-         clTPaveStats, clTCutG, clTH1F, clTH2F, clTF1, clTF2, clTPad, kNoZoom, kNoStats } from '../core.mjs';
+import { gStyle, BIT, settings, create,
+         createHistogram, setHistogramTitle, isFunc, isStr,
+         clTGraphAsymmErrors, clTPaveStats, clTCutG, clTH1F, clTH2F,
+         clTF1, clTF2, clTPad, kNoZoom, kNoStats } from '../core.mjs';
 import { select as d3_select, pointers as d3_pointers } from '../d3.mjs';
 import { DrawOptions, buildSvgCurve, makeTranslate, addHighlightStyle } from '../base/BasePainter.mjs';
 import { ObjectPainter, kAxisNormal } from '../base/ObjectPainter.mjs';
@@ -12,7 +14,6 @@ import { assignContextMenu, kNoReorder } from '../gui/menu.mjs';
 
 const kNotEditable = BIT(18),   // bit set if graph is non editable
       clTGraphErrors = 'TGraphErrors',
-      clTGraphAsymmErrors = 'TGraphAsymmErrors',
       clTGraphBentErrors = 'TGraphBentErrors',
       clTGraphMultiErrors = 'TGraphMultiErrors';
 
