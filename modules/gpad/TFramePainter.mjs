@@ -1150,16 +1150,24 @@ class FrameInteractive extends TooltipHandler {
       evnt.stopPropagation();
 
       // if nothing happens for 1500 ms, automatically starts frame dragging
-      if ((this.zoom_kind === 1) && this.$can_drag && isFunc(this.shiftFrame))
-         return postponePromise(() => this.startFrameMove(), 1000);
+      if ((this.zoom_kind === 1) && this.$can_drag && isFunc(this.shiftFrame)) {
+         const id = internals.id_counter++;
+         this.zoom_postpone_id = id;
+         return postponePromise(() => this.startFrameMove(id), 1000);
+      }
 
-      if ((this.zoom_kind === 2) && (this.zoom_kind === 3))
-         return postponePromise(() => this.startLabelsMove(), 500);
+      if ((this.zoom_kind === 2) && (this.zoom_kind === 3)) {
+         const id = internals.id_counter++;
+         this.zoom_postpone_id = id;
+         return postponePromise(() => this.startLabelsMove(id), 500);
+      }
    }
 
    /** @summary Starts frame move */
-   startFrameMove() {
+   startFrameMove(id) {
       if (this.zoom_rect || (this.zoom_kind !== 1))
+         return;
+      if (id && (id !== this.zoom_postpone_id))
          return;
       this.zoom_kind = 11; // moving frame
       this.zoom_rect =
@@ -1173,8 +1181,10 @@ class FrameInteractive extends TooltipHandler {
    }
 
    /** @summary Starts labels move */
-   startLabelsMove() {
+   startLabelsMove(id) {
       if (this.zoom_rect || ((this.zoom_kind !== 2) && (this.zoom_kind !== 3)))
+         return;
+      if (id && (id !== this.zoom_postpone_id))
          return;
 
       const handle = (this.zoom_kind === 2) ? this.x_handle : this.y_handle;
@@ -1793,6 +1803,7 @@ class FrameInteractive extends TooltipHandler {
       delete this.zoom_gtfuncs;
       delete this.zoom_object;
       delete this.zoom_painter;
+      delete this.zoom_postpone_id;
 
       // enable tooltip in frame painter
       setPainterTooltipEnabled(this, true);
