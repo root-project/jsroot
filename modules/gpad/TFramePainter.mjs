@@ -894,6 +894,8 @@ class FrameInteractive extends TooltipHandler {
 
       if (key.length === 1)
          lbl.fTitle += key;
+      else if ((key === 'Backspace') && (lbl.fTitle.length > 0))
+         lbl.fTitle = lbl.fTitle.slice(0, lbl.fTitle.length - 1);
       if (has_esc && (!is_enter || (lbl.fTitle.length === 0)))
          lbl.fTitle += '>';
 
@@ -912,13 +914,14 @@ class FrameInteractive extends TooltipHandler {
       if (hasMenu())
          return true;
 
-      const allowed = ['PageUp', 'PageDown', 'ArrowLeft', 'ArrowUp', 'ArrowRight', 'ArrowDown', 'PrintScreen', 'Escape', '*'],
-            main = this.selectDom(),
-            pp = this.getPadPainter();
       let key = evnt.key;
 
       if (this.edit_object && this.edit_painter)
          return this.textEditing(key);
+
+      const allowed = ['PageUp', 'PageDown', 'ArrowLeft', 'ArrowUp', 'ArrowRight', 'ArrowDown', 'PrintScreen', 'Escape', '*'],
+            main = this.selectDom(),
+            pp = this.getPadPainter();
 
       if (!settings.HandleKeys || main.empty() || (this.isEnabledKeys() === false) ||
           (getActivePad() !== pp) || (allowed.indexOf(key) < 0))
