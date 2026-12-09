@@ -1527,24 +1527,42 @@ class TPavePainter extends ObjectPainter {
                   lbl = pave.fLines.arr[id];
             if (lbl.fTitle === undefined)
                return;
-            menu.input('Edit text', lbl.fTitle).then(t => {
+            menu.input('Edit', lbl.fTitle).then(t => {
                lbl.fTitle = t;
                this.interactiveRedraw(true, `exec:GetLine(${id}->SetTitle("${t}"))`);
             });
-         });
+         }, 'Edit last line in the pave');
 
          menu.add('Add line', () => menu.input('Add new line', `line${pave.fLines.arr.length}`).then(t => {
             pave.AddText(t);
             this.interactiveRedraw(true, `exec:AddText("${t}")`);
-         }));
+         }), 'Add new line to the pave');
          if (pave.fLines.arr.length > 1) {
             menu.add('Delete last', () => {
                const cnt = pave.fLines.arr.length;
                pave.fLines.arr.length = cnt - 1;
                pave.fLines.opt.length = cnt - 1;
                this.interactiveRedraw(true, 'exec:GetListOfLines()->RemoveLast()');
-            });
+            }, 'Remove last line from the pave');
          }
+
+         menu.add('Copy', () => {
+            let txt = '';
+            pave.fLines.arr.forEach((ltx, i) => { txt += (i ? '\n' : '') + ltx.fTitle; });
+            navigator.clipboard.writeText(txt);
+         }, 'Copy text from the pave into clipboard');
+         menu.add('Paste', () => navigator.clipboard.readText().then(t => {
+            const lines = t.split(/\r?\n/);
+            if (!lines)
+               return;
+            let exec = '';
+            pave.Clear();
+            lines.forEach(lbl => {
+               pave.AddText(lbl);
+               exec += `;;AddText("${lbl}")`;
+            });
+            this.interactiveRedraw(true, 'exec:Clear()' + exec);
+         }), 'Set pave text from clipboard');
 
          menu.endsub();
 

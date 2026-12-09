@@ -99,7 +99,7 @@ const drawFuncs = { lst: [
    { name: clTF3, icon: 'img_histo3d', class: () => import('./hist/TF3Painter.mjs').then(h => h.TF3Painter), opt: ';SURF' },
    { name: clTSpline3, icon: 'img_tf1', class: () => import('./draw/TSplinePainter.mjs').then(h => h.TSplinePainter) },
    { name: 'TSpline5', sameas: clTSpline3 },
-   { name: clTEllipse, icon: 'img_graph', draw: () => import_more().then(h => h.drawEllipse), direct: true },
+   { name: clTEllipse, icon: 'img_graph', class: () => import('./draw/TEllipsePainter.mjs').then(h => h.TEllipsePainter) },
    { name: clTArc, sameas: clTEllipse },
    { name: 'TCrown', sameas: clTEllipse },
    { name: 'TPie', icon: 'img_graph', class: () => import('./draw/TPiePainter.mjs').then(h => h.TPiePainter), opt: ';3D' },
