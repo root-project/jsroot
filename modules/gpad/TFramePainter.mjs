@@ -1124,7 +1124,7 @@ class FrameInteractive extends TooltipHandler {
          this.clearInteractiveElements();
          this._shifting_buttons = evnt.buttons;
 
-         if (!evnt.$emul) {
+         if (!evnt.$emul && (typeof window !== undefined)) {
             d3_select(window).on('mousemove.shiftHandler', evnt2 => this.shiftMoveHanlder(evnt2, pos))
                              .on('mouseup.shiftHandler', evnt2 => this.shiftUpHanlder(evnt2), true);
          }
@@ -1242,7 +1242,7 @@ class FrameInteractive extends TooltipHandler {
             this.startFrameMove();
       }
 
-      if (!evnt.$emul) {
+      if (!evnt.$emul && (typeof window !== undefined)) {
          d3_select(window).on('mousemove.zoomRect', evnt2 => this.moveRectSel(evnt2))
                           .on('mouseup.zoomRect', evnt2 => this.endRectSel(evnt2), true);
       }
@@ -1390,11 +1390,6 @@ class FrameInteractive extends TooltipHandler {
 
       evnt.preventDefault();
 
-      if (!evnt.$emul) {
-         d3_select(window).on('mousemove.zoomRect', null)
-                          .on('mouseup.zoomRect', null);
-      }
-
       const m = d3_pointer(evnt, this.getFrameSvg().node());
       let kind = this.zoom_kind, pr;
 
@@ -1473,9 +1468,12 @@ class FrameInteractive extends TooltipHandler {
          }
       }
 
-      const pnt = (kind === 1) ? { x: this.zoom_origin[0], y: this.zoom_origin[1] } : null;
+      if (!evnt.$emul && (typeof window !== undefined))
+         d3_select(window).on('mousemove.zoomRect', null).on('mouseup.zoomRect', null);
 
       this.clearInteractiveElements();
+
+      const pnt = (kind === 1) ? { x: this.zoom_origin[0], y: this.zoom_origin[1] } : null;
 
       // if no zooming was done, select active object instead
       switch (kind) {
@@ -1608,7 +1606,7 @@ class FrameInteractive extends TooltipHandler {
             .attr('height', this.zoom_origin[1] - this.zoom_curr[1])
             .call(addHighlightStyle, true);
 
-      if (!evnt.$emul) {
+      if (!evnt.$emul && (typeof window !== undefined)) {
          d3_select(window).on('touchmove.zoomRect', evnt2 => this.moveTouchZoom(evnt2))
                           .on('touchcancel.zoomRect', evnt2 => this.endTouchZoom(evnt2))
                           .on('touchend.zoomRect', evnt2 => this.endTouchZoom(evnt2));
@@ -1657,10 +1655,11 @@ class FrameInteractive extends TooltipHandler {
       drag_kind = ''; // reset global flag
 
       evnt.preventDefault();
-      if (!evnt.$emul) {
-         d3_select(window).on('touchmove.zoomRect', null)
-                          .on('touchend.zoomRect', null)
-                          .on('touchcancel.zoomRect', null);
+      if (!evnt.$emul && (typeof window !== undefined)) {
+         d3_select(window)
+            .on('touchmove.zoomRect', null)
+            .on('touchend.zoomRect', null)
+            .on('touchcancel.zoomRect', null);
       }
 
       let xmin, xmax, ymin, ymax, isany = false, namex = 'x', namey = 'y';
