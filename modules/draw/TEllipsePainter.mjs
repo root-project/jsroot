@@ -6,26 +6,29 @@ import { addMoveHandler } from '../gui/utils.mjs';
 import { assignContextMenu } from '../gui/menu.mjs';
 
 /**
- * @summary Painter for TEllipse / TArc classes
+ * @summary Painter for TEllipse / TArc / TCrown classes
  * @private
  */
 
 class TEllipsePainter extends ObjectPainter {
 
-   /** @summary Continue interactive moving */
-   moveDrag(dx, dy) {
-      this.x += dx;
-      this.y += dy;
-      makeTranslate(this.getG().select('path'), this.x, this.y);
-   }
+   #x; // current x position
+   #y; // current y position
 
    /** @summary Continue interactive moving */
+   moveDrag(dx, dy) {
+      this.#x += dx;
+      this.#y += dy;
+      makeTranslate(this.getG().select('path'), this.#x, this.#y);
+   }
+
+   /** @summary Finish interactive moving */
    moveEnd(not_changed) {
       if (not_changed)
          return;
       const ell = this.getObject();
-      ell.fX1 = this.svgToAxis('x', this.x);
-      ell.fY1 = this.svgToAxis('y', this.y);
+      ell.fX1 = this.svgToAxis('x', this.#x);
+      ell.fY1 = this.svgToAxis('y', this.#y);
       this.submitCanvExec(`SetX1(${ell.fX1});;SetY1(${ell.fY1});;Notify();;`);
    }
 
@@ -94,8 +97,8 @@ class TEllipsePainter extends ObjectPainter {
          path += 'Z';
       }
 
-      this.x = x;
-      this.y = y;
+      this.#x = x;
+      this.#y = y;
 
       makeTranslate(g.append('svg:path'), x, y).attr('d', path).call(this.lineatt.func).call(this.fillatt.func);
 
