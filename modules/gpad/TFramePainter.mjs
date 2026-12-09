@@ -1,7 +1,7 @@
 import { gStyle, settings, internals, isFunc, isStr, postponePromise, browser,
          clTAxis, clTFrame, kNoZoom, urlClassPrefix, create,
          clTEllipse, clTArc, clTLine, clTArrow, clTBox, clTMarker,
-         clTPave, clTPaveLabel, clTPaveText, clTPavesText, clTDiamond, clTLatex } from '../core.mjs';
+         clTPave, clTPaveLabel, clTPaveText, clTPavesText, clTDiamond, clTLatex, clTGraph } from '../core.mjs';
 import { select as d3_select, pointer as d3_pointer,
          pointers as d3_pointers, drag as d3_drag, rgb as d3_rgb } from '../d3.mjs';
 import { getElementRect, getAbsPosInCanvas, makeTranslate, addHighlightStyle, getBoxDecorations } from '../base/BasePainter.mjs';
@@ -1207,6 +1207,12 @@ class FrameInteractive extends TooltipHandler {
                   obj.fPhimin = 45;
                   obj.fPhimax = 315;
                }
+            } else if (clname === clTGraph) {
+               obj.fName = `gr${internals.id_counter++}`;
+               obj.fTitle = 'TGraph object';
+               obj.fNpoints = 2;
+               obj.fX[0] = obj.fX[1] = x1;
+               obj.fY[0] = obj.fY[1] = y1;
             } else {
                obj.fX1 = obj.fX2 = x1;
                obj.fY1 = obj.fY2 = y1;
@@ -1314,24 +1320,29 @@ class FrameInteractive extends TooltipHandler {
       if (this.zoom_kind === 22) {
          const x2 = this.zoom_gtfuncs.revertAxis('x', m[0]),
                y2 = this.zoom_gtfuncs.revertAxis('y', m[1]),
-               clname = this.zoom_object._typename;
+               obj = this.zoom_object,
+               clname = obj._typename;
 
          if ((clname === clTLine) || (clname === clTArrow)) {
-            this.zoom_object.fX2 = x2;
-            this.zoom_object.fY2 = y2;
+            obj.fX2 = x2;
+            obj.fY2 = y2;
+         } else if (clname === clTGraph) {
+            obj.fX[obj.fNpoints - 1] = x2;
+            obj.fY[obj.fNpoints - 1] = y2;
+            this.zoom_painter?.createBins();
          } else if ((clname === clTEllipse) || (clname === clTArc)) {
-            this.zoom_object.fX1 = (this.zoom_object_x1 + x2) / 2;
-            this.zoom_object.fY1 = (this.zoom_object_y1 + y2) / 2;
-            this.zoom_object.fR1 = Math.abs(this.zoom_object_x1 - x2) / 2;
-            this.zoom_object.fR2 = Math.abs(this.zoom_object_y1 - y2) / 2;
+            obj.fX1 = (this.zoom_object_x1 + x2) / 2;
+            obj.fY1 = (this.zoom_object_y1 + y2) / 2;
+            obj.fR1 = Math.abs(this.zoom_object_x1 - x2) / 2;
+            obj.fR2 = Math.abs(this.zoom_object_y1 - y2) / 2;
          } else {
-            this.zoom_object.fX1 = Math.min(this.zoom_object_x1, x2);
-            this.zoom_object.fX2 = Math.max(this.zoom_object_x1, x2);
-            this.zoom_object.fY1 = Math.min(this.zoom_object_y1, y2);
-            this.zoom_object.fY2 = Math.max(this.zoom_object_y1, y2);
+            obj.fX1 = Math.min(this.zoom_object_x1, x2);
+            obj.fX2 = Math.max(this.zoom_object_x1, x2);
+            obj.fY1 = Math.min(this.zoom_object_y1, y2);
+            obj.fY2 = Math.max(this.zoom_object_y1, y2);
          }
-         if (this.zoom_object.fInit)
-            this.zoom_object.fInit = 0;
+         if (obj.fInit)
+            obj.fInit = 0;
          return this.zoom_painter?.redraw();
       }
 
@@ -1396,8 +1407,9 @@ class FrameInteractive extends TooltipHandler {
          this.shiftFrame(m0[0] - this.zoom_origin[2], m0[1] - this.zoom_origin[3], true);
          pr = this.sizeChanged();
       } else if (kind === 22) {
-         if ((this.zoom_object._typename === clTPaveLabel) || (this.zoom_object._typename === clTPaveText) ||
-             (this.zoom_object._typename === clTPavesText) || (this.zoom_object._typename === clTDiamond)) {
+         const clname = this.zoom_object._typename;
+         if ((clname === clTPaveLabel) || (clname === clTPaveText) ||
+             (clname === clTPavesText) || (clname === clTDiamond)) {
             this.edit_painter = this.zoom_painter;
             this.edit_object = this.zoom_object;
          } else
@@ -3107,7 +3119,9 @@ class TFramePainter extends FrameInteractive {
 
       if (pad) {
          menu.sub('Insert');
-         [clTLatex, clTLine, clTArrow, clTBox, clTMarker, clTEllipse, clTArc, clTPave, clTPaveLabel, clTPaveText, clTPavesText, clTDiamond].forEach(name => menu.add(name, name, arg => this.startInsert(arg)));
+         [clTLatex, clTLine, clTArrow, clTBox, clTMarker, clTEllipse, clTArc, clTPave, clTPaveLabel, clTPaveText,
+          clTPavesText, clTDiamond, clTGraph]
+            .forEach(name => menu.add(name, name, arg => this.startInsert(arg)));
          menu.endsub();
 
          menu.addchk(pad.fLogx, 'SetLogx', () => this.toggleAxisLog('x'));
