@@ -1105,7 +1105,7 @@ class FrameInteractive extends TooltipHandler {
    /** @summary Start mouse rect zooming */
    startRectSel(evnt) {
       // ignore when touch selection is activated
-      if (this.zoom_kind > 100)
+      if ((this.zoom_kind > 100) || (this.zoom_kind === 22))
          return;
 
       const frame = this.getFrameSvg(),
@@ -1402,11 +1402,20 @@ class FrameInteractive extends TooltipHandler {
          this.shiftFrame(m0[0] - this.zoom_origin[2], m0[1] - this.zoom_origin[3], true);
          pr = this.sizeChanged();
       } else if (kind === 22) {
-         const clname = this.zoom_object._typename;
+         const obj = this.zoom_object, clname = obj._typename;
          if ((clname === clTPaveLabel) || (clname === clTPaveText) ||
              (clname === clTPavesText) || (clname === clTDiamond)) {
             this.edit_painter = this.zoom_painter;
-            this.edit_object = this.zoom_object;
+            this.edit_object = obj;
+         } else if (clname === clTGraph) {
+            // editing continues and handlers not removed, add new points if previous differs
+            const np = obj.fNpoints;
+            if ((obj.fX[np - 2] !== obj.fX[np - 1]) || (obj.fY[np - 2] !== obj.fY[np - 1])) {
+               obj.fNpoints++;
+               obj.fX[np] = obj.fX[np - 1];
+               obj.fY[np] = obj.fY[np - 1];
+            }
+            return;
          } else
             this.getPadPainter()?.addNewObject(this.zoom_object);
       } else {
@@ -1468,12 +1477,9 @@ class FrameInteractive extends TooltipHandler {
          }
       }
 
-      if (!evnt.$emul && (typeof window !== undefined))
-         d3_select(window).on('mousemove.zoomRect', null).on('mouseup.zoomRect', null);
-
-      this.clearInteractiveElements();
-
       const pnt = (kind === 1) ? { x: this.zoom_origin[0], y: this.zoom_origin[1] } : null;
+
+      this.clearInteractiveElements(!evnt.$emul);
 
       // if no zooming was done, select active object instead
       switch (kind) {
@@ -1496,8 +1502,21 @@ class FrameInteractive extends TooltipHandler {
    mouseDoubleClick(evnt) {
       evnt.preventDefault();
       const m = d3_pointer(evnt, this.getFrameSvg().node()),
-            fw = this.getFrameWidth(), fh = this.getFrameHeight();
-      this.clearInteractiveElements();
+            fw = this.getFrameWidth(), fh = this.getFrameHeight(),
+            obj = this.zoom_object;
+
+      // special case of TGraph editing
+      if ((this.zoom_kind === 22) && obj?._typename === clTGraph) {
+         const np = obj.fNpoints;
+         if ((obj.fX[np - 2] === obj.fX[np - 1]) && (obj.fY[np - 2] === obj.fY[np - 1]) && (np > 2)) {
+            obj.fNpoints--;
+            obj.fY.length = obj.fX.length = obj.fNpoints;
+         }
+
+         this.getPadPainter()?.addNewObject(obj);
+      }
+
+      this.clearInteractiveElements(!evnt.$emul);
 
       const valid_x = (m[0] >= 0) && (m[0] <= fw),
             valid_y = (m[1] >= 0) && (m[1] <= fh);
@@ -1919,7 +1938,7 @@ class FrameInteractive extends TooltipHandler {
    }
 
    /** @summary Clear frame interactive elements */
-   clearInteractiveElements() {
+   clearInteractiveElements(clear_zoom_handlers) {
       closeMenu();
       this.zoom_kind = 0;
       this.zoom_rect?.remove();
@@ -1934,6 +1953,9 @@ class FrameInteractive extends TooltipHandler {
       delete this.zoom_object;
       delete this.zoom_painter;
       delete this.zoom_postpone_id;
+
+      if (clear_zoom_handlers && (typeof window !== undefined))
+         d3_select(window).on('mousemove.zoomRect', null).on('mouseup.zoomRect', null);
 
       // enable tooltip in frame painter
       setPainterTooltipEnabled(this, true);
