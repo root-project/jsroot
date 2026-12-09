@@ -1,9 +1,12 @@
 import { ObjectPainter } from '../base/ObjectPainter.mjs';
-import { clTCrown } from '../core.mjs';
+import { clTCrown, BIT } from '../core.mjs';
 import { makeTranslate } from '../base/BasePainter.mjs';
 import { ensureTCanvas } from '../gpad/TCanvasPainter.mjs';
 import { addMoveHandler } from '../gui/utils.mjs';
 import { assignContextMenu } from '../gui/menu.mjs';
+
+const kNoEdges = BIT(9);
+
 
 /**
  * @summary Painter for TEllipse / TArc / TCrown classes
@@ -39,14 +42,26 @@ class TEllipsePainter extends ObjectPainter {
          ell.fTheta = v;
          this.interactiveRedraw(true, `exec:SetTheta(${v})`);
       }, 'Ellipse rotation angle');
-      menu.addSizeMenu('Phi min', 0, 360, 30, ell.fPhimin, v => {
+      menu.addSizeMenu('Phi min', 0, ell.fPhimax, 30, ell.fPhimin, v => {
          ell.fPhimin = v;
          this.interactiveRedraw(true, `exec:SetPhimin(${v})`);
       }, 'Ellipse phi minimum angle');
-      menu.addSizeMenu('Phi max', 0, 360, 30, ell.fPhimax, v => {
+      menu.addSizeMenu('Phi max', ell.fPhimin, 360, 30, ell.fPhimax, v => {
          ell.fPhimax = v;
          this.interactiveRedraw(true, `exec:SetPhimax(${v})`);
       }, 'Ellipse phi maximum angle');
+      menu.add('R1', () => menu.input('Ellipse R1 value', ell.fR1, 'float').then(v => {
+         ell.fR1 = v;
+         this.interactiveRedraw(true, `exec:SetR1(${v})`);
+      }));
+      menu.add('R2', () => menu.input('Ellipse R2 value', ell.fR2, 'float').then(v => {
+         ell.fR2 = v;
+         this.interactiveRedraw(true, `exec:SetR2(${v})`);
+      }));
+      menu.addchk(ell.TestBit(kNoEdges), 'No edges', flag => {
+         ell.SetBit(kNoEdges, flag);
+         this.interactiveRedraw(true, `exec:SetNoEdges(${flag ? 1 : 0})`);
+      });
    }
 
    /** @summary Redraw ellipse */
@@ -61,7 +76,8 @@ class TEllipsePainter extends ObjectPainter {
             rx = is_crown && (ellipse.fR1 <= 0) ? (funcs.x(ellipse.fX1 + ellipse.fR2) - x)
                                                 : (funcs.x(ellipse.fX1 + ellipse.fR1) - x),
             ry = y - funcs.y(ellipse.fY1 + ellipse.fR2), dr = Math.PI / 180,
-            large_arc = (ellipse.fPhimax - ellipse.fPhimin >= 180) ? 1 : 0;
+            large_arc = (ellipse.fPhimax - ellipse.fPhimin >= 180) ? 1 : 0,
+            no_edges = ellipse.TestBit(kNoEdges) && this.fillatt.empty();
 
       let path = '';
 
@@ -90,13 +106,16 @@ class TEllipsePainter extends ObjectPainter {
                   y1 = Math.round(ry * Math.sin(ellipse.fPhimin * dr)),
                   x2 = Math.round(rx * Math.cos(ellipse.fPhimax * dr)),
                   y2 = Math.round(ry * Math.sin(ellipse.fPhimax * dr));
-            path = `M0,0L${x1},${y1}A${rx},${ry},0,${large_arc},1,${x2},${y2}Z`;
+            path = no_edges ? 'M' : 'M0,0L';
+            path += `${x1},${y1}A${rx},${ry},0,${large_arc},1,${x2},${y2}`;
+            if (!no_edges)
+               path += 'Z';
          }
       } else {
          const ct = Math.cos(ellipse.fTheta * dr), st = Math.sin(ellipse.fTheta * dr), phi1 = ellipse.fPhimin * dr,
                phi2 = ellipse.fPhimax * dr, np = 200, dphi = (phi2 - phi1) / (np - (closed_ellipse ? 0 : 1));
          let lastx = 0, lasty = 0;
-         if (!closed_ellipse)
+         if (!closed_ellipse && !no_edges)
             path = 'M0,0';
          for (let n = 0; n < np; ++n) {
             const angle = phi1 + n * dphi, dx = ellipse.fR1 * Math.cos(angle), dy = ellipse.fR2 * Math.sin(angle),
@@ -112,7 +131,8 @@ class TEllipsePainter extends ObjectPainter {
             lastx = px;
             lasty = py;
          }
-         path += 'Z';
+         if (!no_edges)
+            path += 'Z';
       }
 
       this.#x = x;
