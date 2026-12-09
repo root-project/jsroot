@@ -796,7 +796,11 @@ class ReaderItem {
       }
    }
 
-   reset_extras() {}
+   /** @summary Reset extra data when new cluster is started
+     * @desc Offsets in index columns are counted inside cluster, therefore nested items must be reset as well */
+   reset_extras() {
+      this.items?.forEach(item => item.reset_extras());
+   }
 
    shift_o(sz) {
       this.o += sz;
@@ -1091,6 +1095,7 @@ class StringReaderItem extends ReaderItem {
    }
 
    reset_extras() {
+      super.reset_extras();
       this.off0 = 0;
    }
 
@@ -1128,6 +1133,7 @@ class StreamedReaderItem extends ReaderItem {
    }
 
    reset_extras() {
+      super.reset_extras();
       this.off0 = 0;
    }
 
@@ -1237,6 +1243,7 @@ class CollectionReaderItem extends ReaderItem {
    }
 
    reset_extras() {
+      super.reset_extras();
       this.off0 = 0;
    }
 
@@ -1259,6 +1266,26 @@ class CollectionReaderItem extends ReaderItem {
       this.items[0].func(tmp);
       const off = Number(tmp.len);
       this.items[1].shift(off - this.off0);
+      this.off0 = off;
+   }
+
+}
+
+/** @class reading std::optional and std::unique_ptr fields
+  * @desc Index column stores number of existing values, missing value returned as null
+  * @private */
+
+class OptionalReaderItem extends CollectionReaderItem {
+
+   func(tgtobj) {
+      const tmp = {};
+      this.items[0].func(tmp);
+      const off = Number(tmp.len);
+      if (off > this.off0) {
+         this.items[1].func(tmp);
+         tgtobj[this.name] = tmp.val;
+      } else
+         tgtobj[this.name] = null;
       this.off0 = off;
    }
 
@@ -1531,6 +1558,12 @@ async function rntupleProcess(rntuple, selector, args = {}) {
          const itemlen = addColumnReadout(columns[0], 'len'),
                itemval = addFieldReading(builder, childs[0], 'val');
          return new CollectionReaderItem([itemlen, itemval], tgtname);
+      }
+
+      if ((childs.length === 1) && ((field.typeName.indexOf('std::optional') === 0) || (field.typeName.indexOf('std::unique_ptr') === 0))) {
+         const itemlen = addColumnReadout(columns[0], 'len'),
+               itemval = addFieldReading(builder, childs[0], 'val');
+         return new OptionalReaderItem([itemlen, itemval], tgtname);
       }
 
       if ((childs.length > 0) && (field.typeName.indexOf('std::variant') === 0)) {
