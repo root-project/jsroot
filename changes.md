@@ -3,6 +3,8 @@
 ## Changes in dev
 1. Implement 'Insert' frame context menu to create TLine, TLatex, TPaveText and many other classes
 1. Implement frame dragging when mouse pressed longer than 1s or when 'Ctrl' keyboard button pressed
+1. Implement text editing in TPaveText and TPavesText classes
+1. Implement context menu for TEllipse, support kNoEdges flag
 1. Improve move/resize handling on touch devices, especially for TGraph #437
 1. Support reading of `ROOT::VecOps::RVec<T>` #438 (@Prafyl)
 1. Upgrade mathjax 3.2.2 -> 4.1.3

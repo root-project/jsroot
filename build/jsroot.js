@@ -14,7 +14,7 @@ const version_id = 'dev',
 
 /** @summary version date
   * @desc Release date in format day/month/year like '14/04/2022' */
-version_date = '8/12/2026',
+version_date = '9/12/2026',
 
 /** @summary version id and date
   * @desc Produced by concatenation of {@link version_id} and {@link version_date}
@@ -1301,7 +1301,7 @@ const prROOT = 'ROOT.', clTObject = 'TObject', clTNamed = 'TNamed', clTString = 
       clTLegend = 'TLegend', clTLegendEntry = 'TLegendEntry',
       clTPaletteAxis = 'TPaletteAxis', clTImagePalette = 'TImagePalette',
       clTText = 'TText', clTLink = 'TLink', clTLatex = 'TLatex', clTMathText = 'TMathText', clTAnnotation = 'TAnnotation',
-      clTEllipse = 'TEllipse', clTArc = 'TArc',
+      clTEllipse = 'TEllipse', clTArc = 'TArc', clTCrown = 'TCrown',
       clTColor = 'TColor', clTLine = 'TLine', clTArrow = 'TArrow', clTMarker = 'TMarker', clTBox = 'TBox', clTPolyLine = 'TPolyLine',
       clTPolyLine3D = 'TPolyLine3D', clTPolyMarker3D = 'TPolyMarker3D',
       clTAttPad = 'TAttPad', clTPad = 'TPad', clTCanvas = 'TCanvas', clTFrame = 'TFrame', clTAttCanvas = 'TAttCanvas',
@@ -1401,10 +1401,19 @@ function create$1(typename, target) {
       case clTAttText:
          extend$1(obj, { fTextAngle: 0, fTextSize: 0, fTextAlign: 22, fTextColor: 1, fTextFont: 42 });
          break;
+      case clTPaveLabel:
+         create$1(clTPave, obj);
+         create$1(clTAttText, obj);
+         extend$1(obj, { fLabel: '' });
+         break;
       case clTPaveText:
          create$1(clTPave, obj);
          create$1(clTAttText, obj);
          extend$1(obj, { fLabel: '', fLongest: 27, fMargin: 0.05, fLines: create$1(clTList) });
+         break;
+      case clTPavesText:
+         create$1(clTPaveText, obj);
+         extend$1(obj, { fNpaves: 5 });
          break;
       case clTPaveStats:
          create$1(clTPaveText, obj);
@@ -1412,6 +1421,9 @@ function create$1(typename, target) {
                        fTextFont: gStyle.fStatFont, fTextSize: gStyle.fStatFontSize, fTextColor: gStyle.fStatTextColor,
                        fBorderSize: gStyle.fStatBorderSize,
                        fOptFit: gStyle.fOptFit, fOptStat: gStyle.fOptStat, fFitFormat: gStyle.fFitFormat, fStatFormat: gStyle.fStatFormat, fParent: null });
+         break;
+      case clTDiamond:
+         create$1(clTPaveText, obj);
          break;
       case clTLegend:
          create$1(clTPave, obj);
@@ -1505,12 +1517,16 @@ function create$1(typename, target) {
          create$1(clTAttLine, obj);
          create$1(clTAttFill, obj);
          create$1(clTAttMarker, obj);
-         extend$1(obj, { fFunctions: create$1(clTList), fHistogram: null,
-                       fMaxSize: 0, fMaximum: kNoZoom, fMinimum: kNoZoom, fNpoints: 0, fX: [], fY: [] });
+         extend$1(obj, { fNpoints: 0, fX: [], fY: [], fFunctions: create$1(clTList), fHistogram: null,
+                       fMaximum: kNoZoom, fMinimum: kNoZoom, fOption: '' });
          break;
       case clTGraphAsymmErrors:
          create$1(clTGraph, obj);
          extend$1(obj, { fEXlow: [], fEXhigh: [], fEYlow: [], fEYhigh: [] });
+         break;
+      case clTCutG:
+         create$1(clTGraph, obj);
+         extend$1(obj, { fVarX: '', fVarY: '' });
          break;
       case clTMultiGraph:
          create$1(clTNamed, obj);
@@ -1744,7 +1760,7 @@ function createTGraph(npoints, xpts, ypts) {
    const graph = extend$1(create$1(clTGraph), { fBits: 0x408, fName: 'graph', fTitle: 'title' });
 
    if (npoints > 0) {
-      graph.fMaxSize = graph.fNpoints = npoints;
+      graph.fNpoints = npoints;
 
       const usex = isObject(xpts) && (xpts.length === npoints),
             usey = isObject(ypts) && (ypts.length === npoints);
@@ -1833,7 +1849,7 @@ function getMethods(typename, obj) {
       };
    }
 
-   if ((typename === clTPaveText) || (typename === clTPaveStats)) {
+   if ((typename === clTPaveText) || (typename === clTPavesText) || (typename === clTPaveStats) || (typename === clTDiamond)) {
       m.AddText = function(txt) {
          const line = create$1(clTLatex);
          line.fTitle = txt;
@@ -2231,6 +2247,7 @@ clTBox: clTBox,
 clTCanvas: clTCanvas,
 clTClonesArray: clTClonesArray,
 clTColor: clTColor,
+clTCrown: clTCrown,
 clTCutG: clTCutG,
 clTDiamond: clTDiamond,
 clTEllipse: clTEllipse,
@@ -86681,17 +86698,32 @@ class FrameInteractive extends TooltipHandler {
       if (!this.edit_object)
          return false;
 
-      const lbl = (this.edit_object._typename === clTLatex) ? this.edit_object : this.edit_object.fLines?.arr[0],
-            len = lbl.fTitle.length,
-            has_esc = (len > 0) && (lbl.fTitle[len - 1] === '>'),
+      let lbl, ltx = null;
+
+      if (this.edit_object._typename === clTPaveLabel)
+         lbl = this.edit_object.fLabel;
+      else {
+         ltx = (this.edit_object._typename === clTLatex) ? this.edit_object : this.edit_object.fLines?.arr[0];
+         lbl = ltx.fTitle;
+      }
+
+      const len = lbl.length,
+            has_esc = (len > 0) && (lbl[len - 1] === '>'),
             is_enter = key === 'Enter';
       if (has_esc)
-         lbl.fTitle = lbl.fTitle.slice(0, len - 1);
+         lbl = lbl.slice(0, len - 1);
 
       if (key.length === 1)
-         lbl.fTitle += key;
-      if (has_esc && (!is_enter || (lbl.fTitle.length === 0)))
-         lbl.fTitle += '>';
+         lbl += key;
+      else if ((key === 'Backspace') && (lbl.length > 0))
+         lbl = lbl.slice(0, lbl.length - 1);
+      if (has_esc && (!is_enter || (lbl.length === 0)))
+         lbl += '>';
+
+      if (ltx)
+         ltx.fTitle = lbl;
+      else
+         this.edit_object.fLabel = lbl;
 
       this.edit_painter?.redraw();
       if (is_enter) {
@@ -86708,13 +86740,14 @@ class FrameInteractive extends TooltipHandler {
       if (hasMenu())
          return true;
 
-      const allowed = ['PageUp', 'PageDown', 'ArrowLeft', 'ArrowUp', 'ArrowRight', 'ArrowDown', 'PrintScreen', 'Escape', '*'],
-            main = this.selectDom(),
-            pp = this.getPadPainter();
       let key = evnt.key;
 
       if (this.edit_object && this.edit_painter)
          return this.textEditing(key);
+
+      const allowed = ['PageUp', 'PageDown', 'ArrowLeft', 'ArrowUp', 'ArrowRight', 'ArrowDown', 'PrintScreen', 'Escape', '*'],
+            main = this.selectDom(),
+            pp = this.getPadPainter();
 
       if (!settings.HandleKeys || main.empty() || (this.isEnabledKeys() === false) ||
           (getActivePad() !== pp) || (allowed.indexOf(key) < 0))
@@ -86884,7 +86917,7 @@ class FrameInteractive extends TooltipHandler {
    /** @summary Start mouse rect zooming */
    startRectSel(evnt) {
       // ignore when touch selection is activated
-      if (this.zoom_kind > 100)
+      if ((this.zoom_kind > 100) || (this.zoom_kind === 22))
          return;
 
       const frame = this.getFrameSvg(),
@@ -86903,7 +86936,7 @@ class FrameInteractive extends TooltipHandler {
          this.clearInteractiveElements();
          this._shifting_buttons = evnt.buttons;
 
-         if (!evnt.$emul) {
+         if (!evnt.$emul && (typeof window !== undefined)) {
             select(window).on('mousemove.shiftHandler', evnt2 => this.shiftMoveHanlder(evnt2, pos))
                              .on('mouseup.shiftHandler', evnt2 => this.shiftUpHanlder(evnt2), true);
          }
@@ -86958,16 +86991,25 @@ class FrameInteractive extends TooltipHandler {
             obj.fTextFont = 62;
             this.zoom_kind = 0;
             this.edit_object = obj;
+         } else if (clname === clTMarker) {
+            obj.fX = x1;
+            obj.fY = y1;
+            obj.fMarkerSize = 3;
+            obj.fMarkerStyle = 34;
+            this.zoom_kind = 0;
          } else {
-            if (clname === clTPaveText) {
+            if ((clname === clTPave) || (clname === clTPaveLabel) || (clname === clTPaveText) || (clname === clTPavesText) || (clname === clTDiamond)) {
                obj.fInit = 0;
                obj.fOption = 'br';
                obj.fBorderSize = 4;
-               const lbl = create$1(clTLatex);
-               lbl.fTitle = '>';
-               obj.fLines.Add(lbl);
+               obj.fFillColor = 0;
+               obj.fFillStyle = 1001;
                obj.fX1 = obj.fX2 = x1;
                obj.fY1 = obj.fY2 = y1;
+               if (isFunc(obj.AddText))
+                  obj.AddText('>');
+               else if (obj.fLabel === '')
+                  obj.fLabel = '>';
             } else if ((clname === clTEllipse) || (clname === clTArc)) {
                obj.fX1 = x1;
                obj.fY1 = y1;
@@ -86977,6 +87019,12 @@ class FrameInteractive extends TooltipHandler {
                   obj.fPhimin = 45;
                   obj.fPhimax = 315;
                }
+            } else if ((clname === clTGraph) || (clname === clTCutG)) {
+               obj.fName = `gr${internals.id_counter++}`;
+               obj.fTitle = 'TGraph object';
+               obj.fNpoints = 2;
+               obj.fX[0] = obj.fX[1] = x1;
+               obj.fY[0] = obj.fY[1] = y1;
             } else {
                obj.fX1 = obj.fX2 = x1;
                obj.fY1 = obj.fY2 = y1;
@@ -86988,11 +87036,13 @@ class FrameInteractive extends TooltipHandler {
             this.zoom_painter = null;
          }
          pp.drawObject(pp, obj, '').then(op => {
-            if (this.zoom_kind)
-               this.zoom_painter = op;
-            else
+            // mark painter as manually created
+            // in TWebCanvas removed by next update - so object must be send to server
+            op.$manual_created = true;
+            if (this.edit_object)
                this.edit_painter = op;
-            op.$manual_created = true; // will remove with next web canvas update
+            else if (this.zoom_object)
+               this.zoom_painter = op;
          });
       } else {
          this.zoom_kind = 1; // x and y
@@ -87004,7 +87054,7 @@ class FrameInteractive extends TooltipHandler {
             this.startFrameMove();
       }
 
-      if (!evnt.$emul) {
+      if (!evnt.$emul && (typeof window !== undefined)) {
          select(window).on('mousemove.zoomRect', evnt2 => this.moveRectSel(evnt2))
                           .on('mouseup.zoomRect', evnt2 => this.endRectSel(evnt2), true);
       }
@@ -87082,24 +87132,29 @@ class FrameInteractive extends TooltipHandler {
       if (this.zoom_kind === 22) {
          const x2 = this.zoom_gtfuncs.revertAxis('x', m[0]),
                y2 = this.zoom_gtfuncs.revertAxis('y', m[1]),
-               clname = this.zoom_object._typename;
+               obj = this.zoom_object,
+               clname = obj._typename;
 
          if ((clname === clTLine) || (clname === clTArrow)) {
-            this.zoom_object.fX2 = x2;
-            this.zoom_object.fY2 = y2;
+            obj.fX2 = x2;
+            obj.fY2 = y2;
+         } else if ((clname === clTGraph) || (clname === clTCutG)) {
+            obj.fX[obj.fNpoints - 1] = x2;
+            obj.fY[obj.fNpoints - 1] = y2;
+            this.zoom_painter?.createBins();
          } else if ((clname === clTEllipse) || (clname === clTArc)) {
-            this.zoom_object.fX1 = (this.zoom_object_x1 + x2) / 2;
-            this.zoom_object.fY1 = (this.zoom_object_y1 + y2) / 2;
-            this.zoom_object.fR1 = Math.abs(this.zoom_object_x1 - x2) / 2;
-            this.zoom_object.fR2 = Math.abs(this.zoom_object_y1 - y2) / 2;
+            obj.fX1 = (this.zoom_object_x1 + x2) / 2;
+            obj.fY1 = (this.zoom_object_y1 + y2) / 2;
+            obj.fR1 = Math.abs(this.zoom_object_x1 - x2) / 2;
+            obj.fR2 = Math.abs(this.zoom_object_y1 - y2) / 2;
          } else {
-            this.zoom_object.fX1 = Math.min(this.zoom_object_x1, x2);
-            this.zoom_object.fX2 = Math.max(this.zoom_object_x1, x2);
-            this.zoom_object.fY1 = Math.min(this.zoom_object_y1, y2);
-            this.zoom_object.fY2 = Math.max(this.zoom_object_y1, y2);
+            obj.fX1 = Math.min(this.zoom_object_x1, x2);
+            obj.fX2 = Math.max(this.zoom_object_x1, x2);
+            obj.fY1 = Math.min(this.zoom_object_y1, y2);
+            obj.fY2 = Math.max(this.zoom_object_y1, y2);
          }
-         if (this.zoom_object.fInit)
-            this.zoom_object.fInit = 0;
+         if (obj.fInit)
+            obj.fInit = 0;
          return this.zoom_painter?.redraw();
       }
 
@@ -87147,11 +87202,6 @@ class FrameInteractive extends TooltipHandler {
 
       evnt.preventDefault();
 
-      if (!evnt.$emul) {
-         select(window).on('mousemove.zoomRect', null)
-                          .on('mouseup.zoomRect', null);
-      }
-
       const m = pointer(evnt, this.getFrameSvg().node());
       let kind = this.zoom_kind, pr;
 
@@ -87164,9 +87214,20 @@ class FrameInteractive extends TooltipHandler {
          this.shiftFrame(m0[0] - this.zoom_origin[2], m0[1] - this.zoom_origin[3], true);
          pr = this.sizeChanged();
       } else if (kind === 22) {
-         if (this.zoom_object._typename === clTPaveText) {
+         const obj = this.zoom_object, clname = obj._typename;
+         if ((clname === clTPaveLabel) || (clname === clTPaveText) ||
+             (clname === clTPavesText) || (clname === clTDiamond)) {
             this.edit_painter = this.zoom_painter;
-            this.edit_object = this.zoom_object;
+            this.edit_object = obj;
+         } else if ((clname === clTGraph) || (clname === clTCutG)) {
+            // editing continues and handlers not removed, add new points if previous differs
+            const np = obj.fNpoints;
+            if ((obj.fX[np - 2] !== obj.fX[np - 1]) || (obj.fY[np - 2] !== obj.fY[np - 1])) {
+               obj.fNpoints++;
+               obj.fX[np] = obj.fX[np - 1];
+               obj.fY[np] = obj.fY[np - 1];
+            }
+            return;
          } else
             this.getPadPainter()?.addNewObject(this.zoom_object);
       } else {
@@ -87230,7 +87291,7 @@ class FrameInteractive extends TooltipHandler {
 
       const pnt = (kind === 1) ? { x: this.zoom_origin[0], y: this.zoom_origin[1] } : null;
 
-      this.clearInteractiveElements();
+      this.clearInteractiveElements(!evnt.$emul);
 
       // if no zooming was done, select active object instead
       switch (kind) {
@@ -87253,8 +87314,26 @@ class FrameInteractive extends TooltipHandler {
    mouseDoubleClick(evnt) {
       evnt.preventDefault();
       const m = pointer(evnt, this.getFrameSvg().node()),
-            fw = this.getFrameWidth(), fh = this.getFrameHeight();
-      this.clearInteractiveElements();
+            fw = this.getFrameWidth(), fh = this.getFrameHeight(),
+            obj = this.zoom_object;
+
+      // special case of TGraph editing
+      if ((this.zoom_kind === 22) && ((obj?._typename === clTGraph) || (obj?._typename === clTCutG))) {
+         let np = obj.fNpoints;
+         if ((obj.fX[np - 2] === obj.fX[np - 1]) && (obj.fY[np - 2] === obj.fY[np - 1]) && (np > 2)) {
+            obj.fNpoints = --np;
+            obj.fY.length = obj.fX.length = obj.fNpoints;
+         }
+         // ensure that TCutG first and last points the same
+         if ((obj?._typename === clTCutG) && (np > 1) && ((obj.fX[np - 1] !== obj.fX[0]) || (obj.fY[np - 1] !== obj.fY[0]))) {
+            obj.fNpoints = ++np;
+            obj.fX[np - 1] = obj.fX[0];
+            obj.fY[np - 1] = obj.fY[0];
+         }
+         this.getPadPainter()?.addNewObject(obj);
+      }
+
+      this.clearInteractiveElements(!evnt.$emul);
 
       const valid_x = (m[0] >= 0) && (m[0] <= fw),
             valid_y = (m[1] >= 0) && (m[1] <= fh);
@@ -87363,7 +87442,7 @@ class FrameInteractive extends TooltipHandler {
             .attr('height', this.zoom_origin[1] - this.zoom_curr[1])
             .call(addHighlightStyle, true);
 
-      if (!evnt.$emul) {
+      if (!evnt.$emul && (typeof window !== undefined)) {
          select(window).on('touchmove.zoomRect', evnt2 => this.moveTouchZoom(evnt2))
                           .on('touchcancel.zoomRect', evnt2 => this.endTouchZoom(evnt2))
                           .on('touchend.zoomRect', evnt2 => this.endTouchZoom(evnt2));
@@ -87412,10 +87491,11 @@ class FrameInteractive extends TooltipHandler {
       drag_kind = ''; // reset global flag
 
       evnt.preventDefault();
-      if (!evnt.$emul) {
-         select(window).on('touchmove.zoomRect', null)
-                          .on('touchend.zoomRect', null)
-                          .on('touchcancel.zoomRect', null);
+      if (!evnt.$emul && (typeof window !== undefined)) {
+         select(window)
+            .on('touchmove.zoomRect', null)
+            .on('touchend.zoomRect', null)
+            .on('touchcancel.zoomRect', null);
       }
 
       let xmin, xmax, ymin, ymax, isany = false, namex = 'x', namey = 'y';
@@ -87675,7 +87755,7 @@ class FrameInteractive extends TooltipHandler {
    }
 
    /** @summary Clear frame interactive elements */
-   clearInteractiveElements() {
+   clearInteractiveElements(clear_zoom_handlers) {
       closeMenu();
       this.zoom_kind = 0;
       this.zoom_rect?.remove();
@@ -87684,10 +87764,15 @@ class FrameInteractive extends TooltipHandler {
       delete this.zoom_origin;
       delete this.zoom_lastpos;
       delete this.zoom_labels;
+      delete this.zoom_object_x1;
+      delete this.zoom_object_y1;
       delete this.zoom_gtfuncs;
       delete this.zoom_object;
       delete this.zoom_painter;
       delete this.zoom_postpone_id;
+
+      if (clear_zoom_handlers && (typeof window !== undefined))
+         select(window).on('mousemove.zoomRect', null).on('mouseup.zoomRect', null);
 
       // enable tooltip in frame painter
       setPainterTooltipEnabled(this, true);
@@ -88872,7 +88957,9 @@ class TFramePainter extends FrameInteractive {
 
       if (pad) {
          menu.sub('Insert');
-         [clTLatex, clTLine, clTArrow, clTBox, clTEllipse, clTArc, clTPaveText].forEach(name => menu.add(name, name, arg => this.startInsert(arg)));
+         [clTLatex, clTLine, clTArrow, clTBox, clTMarker, clTEllipse, clTArc, clTPave, clTPaveLabel, clTPaveText,
+          clTPavesText, clTDiamond, clTGraph, clTCutG]
+            .forEach(name => menu.add(name, name, arg => this.startInsert(arg)));
          menu.endsub();
 
          menu.addchk(pad.fLogx, 'SetLogx', () => this.toggleAxisLog('x'));
@@ -92563,14 +92650,15 @@ class TPadPainter extends ObjectPainter {
       }
    }
 
-   /** @summary Add new object to list of primitives
-    * @desc Used with interactive insert functionality, automatically sends copy to TWebCanvas */
+   /** @summary Add new object to pad
+    * @desc Used with interactive insert functionality to send instance to TWebCanvas
+    * Do not changes list of primitives of pad itself
+    * @private */
    addNewObject(obj) {
-      const snapid = this.getSnapId();
-      if (snapid)
-         this.getCanvPainter()?.sendWebsocket(`ADD:${snapid}:${toJSON(obj)}`);
-      else
-         this.#pad?.fPrimitives?.Add(obj, '');
+      const snapid = this.getSnapId(),
+            cp = this.getCanvPainter();
+      if (snapid && cp)
+         cp.sendWebsocket(`ADD:${snapid}:${toJSON(obj)}`);
    }
 
    /** @summary Draw single primitive */
@@ -95550,10 +95638,16 @@ class TPavePainter extends ObjectPainter {
 
          if (pt.fNpaves) {
             for (let n = pt.fNpaves - 1; n > 0; --n) {
-               g.append('svg:path')
-                .attr('d', `M${dx * 4 * n},${dy * 4 * n}h${width}v${height}h${-width}z`)
-                .call(this.fillatt.func)
-                .call(this.lineatt.func);
+               const elem =
+                  arc_radius
+                     ? g.append('svg:rect')
+                          .attr('x', dx * 4 * n)
+                          .attr('y', dy * 4 * n)
+                          .attr('rx', arc_radius)
+                          .attr('width', width)
+                          .attr('height', height)
+                     : g.append('svg:path').attr('d', `M${dx * 4 * n},${dy * 4 * n}h${width}v${height}h${- width}z`);
+               elem.call(this.fillatt.func).call(this.lineatt.func);
             }
          } else
             this.drawBorder(g, width, height, arc_radius);
@@ -95589,7 +95683,7 @@ class TPavePainter extends ObjectPainter {
                return this.drawPaletteAxis(width, height, arg);
          }
       }).then(() => {
-         if (this.isBatchMode() || (pt._typename === clTPave))
+         if (this.isBatchMode())
             return this;
 
          // here all kind of interactive settings
@@ -96725,6 +96819,49 @@ class TPavePainter extends ObjectPainter {
                this.interactiveRedraw(true, `exec:SetNpaves(${val})`);
             });
          }
+         menu.sub('Text', () => {
+            const id = pave.fLines.arr.length - 1,
+                  lbl = pave.fLines.arr[id];
+            if (lbl.fTitle === undefined)
+               return;
+            menu.input('Edit', lbl.fTitle).then(t => {
+               lbl.fTitle = t;
+               this.interactiveRedraw(true, `exec:GetLine(${id}->SetTitle("${t}"))`);
+            });
+         }, 'Edit last line in the pave');
+
+         menu.add('Add line', () => menu.input('Add new line', `line${pave.fLines.arr.length}`).then(t => {
+            pave.AddText(t);
+            this.interactiveRedraw(true, `exec:AddText("${t}")`);
+         }), 'Add new line to the pave');
+         if (pave.fLines.arr.length > 1) {
+            menu.add('Delete last', () => {
+               const cnt = pave.fLines.arr.length;
+               pave.fLines.arr.length = cnt - 1;
+               pave.fLines.opt.length = cnt - 1;
+               this.interactiveRedraw(true, 'exec:GetListOfLines()->RemoveLast()');
+            }, 'Remove last line from the pave');
+         }
+
+         menu.add('Copy', () => {
+            let txt = '';
+            pave.fLines.arr.forEach((ltx, i) => { txt += (i ? '\n' : '') + ltx.fTitle; });
+            navigator.clipboard.writeText(txt);
+         }, 'Copy text from the pave into clipboard');
+         menu.add('Paste', () => navigator.clipboard.readText().then(t => {
+            const lines = t.split(/\r?\n/);
+            if (!lines)
+               return;
+            let exec = '';
+            pave.Clear();
+            lines.forEach(lbl => {
+               pave.AddText(lbl);
+               exec += `;;AddText("${lbl}")`;
+            });
+            this.interactiveRedraw(true, 'exec:Clear()' + exec);
+         }), 'Set pave text from clipboard');
+
+         menu.endsub();
 
          if (this.isTitle()) {
             menu.add('Default position', () => {
@@ -167607,9 +167744,9 @@ const drawFuncs = { lst: [
    { name: clTF3, icon: 'img_histo3d', class: () => Promise.resolve().then(function () { return TF3Painter$1; }).then(h => h.TF3Painter), opt: ';SURF' },
    { name: clTSpline3, icon: 'img_tf1', class: () => Promise.resolve().then(function () { return TSplinePainter$1; }).then(h => h.TSplinePainter) },
    { name: 'TSpline5', sameas: clTSpline3 },
-   { name: clTEllipse, icon: 'img_graph', draw: () => import_more().then(h => h.drawEllipse), direct: true },
+   { name: clTEllipse, icon: 'img_graph', class: () => Promise.resolve().then(function () { return TEllipsePainter$1; }).then(h => h.TEllipsePainter) },
    { name: clTArc, sameas: clTEllipse },
-   { name: 'TCrown', sameas: clTEllipse },
+   { name: clTCrown, sameas: clTEllipse },
    { name: 'TPie', icon: 'img_graph', class: () => Promise.resolve().then(function () { return TPiePainter$1; }).then(h => h.TPiePainter), opt: ';3D' },
    { name: 'TPieSlice', icon: 'img_graph', dummy: true },
    { name: 'TExec', icon: 'img_graph', dummy: true },
@@ -173009,114 +173146,6 @@ async function buildGUI(gui_element, gui_kind = '') {
    });
 }
 
-/** @summary Draw TEllipse
-  * @private */
-function drawEllipse() {
-   const ellipse = this.getObject(),
-         closed_ellipse = (ellipse.fPhimin === 0) && (ellipse.fPhimax === 360),
-         is_crown = (ellipse._typename === 'TCrown');
-
-   this.createAttLine({ attr: ellipse });
-   this.createAttFill({ attr: ellipse });
-
-   const g = this.createG(),
-         funcs = this.getAxisToSvgFunc(),
-         x = funcs.x(ellipse.fX1),
-         y = funcs.y(ellipse.fY1),
-         rx = is_crown && (ellipse.fR1 <= 0) ? (funcs.x(ellipse.fX1 + ellipse.fR2) - x) : (funcs.x(ellipse.fX1 + ellipse.fR1) - x),
-         ry = y - funcs.y(ellipse.fY1 + ellipse.fR2),
-         dr = Math.PI / 180;
-
-   let path = '';
-
-   if (is_crown && (ellipse.fR1 > 0)) {
-      const ratio = ellipse.fYXRatio ?? 1,
-            rx1 = rx, ry2 = ratio * ry,
-            ry1 = ratio * (y - funcs.y(ellipse.fY1 + ellipse.fR1)),
-            rx2 = funcs.x(ellipse.fX1 + ellipse.fR2) - x;
-
-      if (closed_ellipse) {
-         path = `M${-rx1},0A${rx1},${ry1},0,1,0,${rx1},0A${rx1},${ry1},0,1,0,${-rx1},0` +
-                `M${-rx2},0A${rx2},${ry2},0,1,0,${rx2},0A${rx2},${ry2},0,1,0,${-rx2},0`;
-      } else {
-         const large_arc = (ellipse.fPhimax - ellipse.fPhimin >= 180) ? 1 : 0,
-               a1 = ellipse.fPhimin * dr, a2 = ellipse.fPhimax * dr,
-               dx1 = Math.round(rx1 * Math.cos(a1)), dy1 = Math.round(ry1 * Math.sin(a1)),
-               dx2 = Math.round(rx1 * Math.cos(a2)), dy2 = Math.round(ry1 * Math.sin(a2)),
-               dx3 = Math.round(rx2 * Math.cos(a1)), dy3 = Math.round(ry2 * Math.sin(a1)),
-               dx4 = Math.round(rx2 * Math.cos(a2)), dy4 = Math.round(ry2 * Math.sin(a2));
-
-         path = `M${dx2},${dy2}A${rx1},${ry1},0,${large_arc},0,${dx1},${dy1}` +
-                `L${dx3},${dy3}A${rx2},${ry2},0,${large_arc},1,${dx4},${dy4}Z`;
-      }
-   } else if (ellipse.fTheta === 0) {
-      if (closed_ellipse)
-         path = `M${-rx},0A${rx},${ry},0,1,0,${rx},0A${rx},${ry},0,1,0,${-rx},0Z`;
-      else {
-         const x1 = Math.round(rx * Math.cos(ellipse.fPhimin * dr)),
-               y1 = Math.round(ry * Math.sin(ellipse.fPhimin * dr)),
-               x2 = Math.round(rx * Math.cos(ellipse.fPhimax * dr)),
-               y2 = Math.round(ry * Math.sin(ellipse.fPhimax * dr));
-         path = `M0,0L${x1},${y1}A${rx},${ry},0,1,1,${x2},${y2}Z`;
-      }
-   } else {
-      const ct = Math.cos(ellipse.fTheta * dr),
-            st = Math.sin(ellipse.fTheta * dr),
-            phi1 = ellipse.fPhimin * dr,
-            phi2 = ellipse.fPhimax * dr,
-            np = 200,
-            dphi = (phi2 - phi1) / (np - (closed_ellipse ? 0 : 1));
-      let lastx = 0, lasty = 0;
-      if (!closed_ellipse)
-         path = 'M0,0';
-      for (let n = 0; n < np; ++n) {
-         const angle = phi1 + n * dphi,
-               dx = ellipse.fR1 * Math.cos(angle),
-               dy = ellipse.fR2 * Math.sin(angle),
-               px = funcs.x(ellipse.fX1 + dx * ct - dy * st) - x,
-               py = funcs.y(ellipse.fY1 + dx * st + dy * ct) - y;
-         if (!path)
-            path = `M${px},${py}`;
-         else if (lastx === px)
-            path += `v${py - lasty}`;
-         else if (lasty === py)
-            path += `h${px - lastx}`;
-         else
-            path += `l${px - lastx},${py - lasty}`;
-         lastx = px;
-         lasty = py;
-      }
-      path += 'Z';
-   }
-
-   this.x = x;
-   this.y = y;
-
-   makeTranslate(g.append('svg:path'), x, y)
-      .attr('d', path)
-      .call(this.lineatt.func)
-      .call(this.fillatt.func);
-
-   assignContextMenu(this);
-
-   addMoveHandler(this);
-
-   this.moveDrag = function(dx, dy) {
-      this.x += dx;
-      this.y += dy;
-      makeTranslate(this.getG().select('path'), this.x, this.y);
-   };
-
-   this.moveEnd = function(not_changed) {
-      if (not_changed)
-         return;
-      const ell = this.getObject();
-      ell.fX1 = this.svgToAxis('x', this.x);
-      ell.fY1 = this.svgToAxis('y', this.y);
-      this.submitCanvExec(`SetX1(${ell.fX1});;SetY1(${ell.fY1});;Notify();;`);
-   };
-}
-
 /** @summary Draw TMarker
   * @private */
 function drawMarker$1() {
@@ -173249,7 +173278,6 @@ function drawJSImage(dom, obj, opt) {
 
 var more = /*#__PURE__*/Object.freeze({
 __proto__: null,
-drawEllipse: drawEllipse,
 drawJSImage: drawJSImage,
 drawMarker: drawMarker$1,
 drawPolyMarker: drawPolyMarker
@@ -180223,6 +180251,161 @@ class TSplinePainter extends ObjectPainter {
 var TSplinePainter$1 = /*#__PURE__*/Object.freeze({
 __proto__: null,
 TSplinePainter: TSplinePainter
+});
+
+const kNoEdges = BIT(9);
+
+
+/**
+ * @summary Painter for TEllipse / TArc / TCrown classes
+ * @private
+ */
+
+class TEllipsePainter extends ObjectPainter {
+
+   #x; // current x position
+   #y; // current y position
+
+   /** @summary Continue interactive moving */
+   moveDrag(dx, dy) {
+      this.#x += dx;
+      this.#y += dy;
+      makeTranslate(this.getG().select('path'), this.#x, this.#y);
+   }
+
+   /** @summary Finish interactive moving */
+   moveEnd(not_changed) {
+      if (not_changed)
+         return;
+      const ell = this.getObject();
+      ell.fX1 = this.svgToAxis('x', this.#x);
+      ell.fY1 = this.svgToAxis('y', this.#y);
+      this.submitCanvExec(`SetX1(${ell.fX1});;SetY1(${ell.fY1});;Notify();;`);
+   }
+
+   /** @summary Fill specific items */
+   fillContextMenuItems(menu) {
+      const ell = this.getObject();
+      menu.addSizeMenu('Rotation', 0, 360, 30, ell.fTheta, v => {
+         ell.fTheta = v;
+         this.interactiveRedraw(true, `exec:SetTheta(${v})`);
+      }, 'Ellipse rotation angle');
+      menu.addSizeMenu('Phi min', 0, ell.fPhimax, 30, ell.fPhimin, v => {
+         ell.fPhimin = v;
+         this.interactiveRedraw(true, `exec:SetPhimin(${v})`);
+      }, 'Ellipse phi minimum angle');
+      menu.addSizeMenu('Phi max', ell.fPhimin, 360, 30, ell.fPhimax, v => {
+         ell.fPhimax = v;
+         this.interactiveRedraw(true, `exec:SetPhimax(${v})`);
+      }, 'Ellipse phi maximum angle');
+      menu.add('R1', () => menu.input('Ellipse R1 value', ell.fR1, 'float').then(v => {
+         ell.fR1 = v;
+         this.interactiveRedraw(true, `exec:SetR1(${v})`);
+      }));
+      menu.add('R2', () => menu.input('Ellipse R2 value', ell.fR2, 'float').then(v => {
+         ell.fR2 = v;
+         this.interactiveRedraw(true, `exec:SetR2(${v})`);
+      }));
+      menu.addchk(ell.TestBit(kNoEdges), 'No edges', flag => {
+         ell.SetBit(kNoEdges, flag);
+         this.interactiveRedraw(true, `exec:SetNoEdges(${flag ? 1 : 0})`);
+      });
+   }
+
+   /** @summary Redraw ellipse */
+   redraw() {
+      const ellipse = this.getObject(), closed_ellipse = (ellipse.fPhimin === 0) && (ellipse.fPhimax === 360),
+            is_crown = (ellipse._typename === clTCrown);
+
+      this.createAttLine({ attr: ellipse });
+      this.createAttFill({ attr: ellipse });
+
+      const g = this.createG(), funcs = this.getAxisToSvgFunc(), x = funcs.x(ellipse.fX1), y = funcs.y(ellipse.fY1),
+            rx = is_crown && (ellipse.fR1 <= 0) ? (funcs.x(ellipse.fX1 + ellipse.fR2) - x)
+                                                : (funcs.x(ellipse.fX1 + ellipse.fR1) - x),
+            ry = y - funcs.y(ellipse.fY1 + ellipse.fR2), dr = Math.PI / 180,
+            large_arc = (ellipse.fPhimax - ellipse.fPhimin >= 180) ? 1 : 0,
+            no_edges = ellipse.TestBit(kNoEdges) && this.fillatt.empty();
+
+      let path = '';
+
+      if (is_crown && (ellipse.fR1 > 0)) {
+         const ratio = ellipse.fYXRatio ?? 1, rx1 = rx, ry2 = ratio * ry,
+               ry1 = ratio * (y - funcs.y(ellipse.fY1 + ellipse.fR1)), rx2 = funcs.x(ellipse.fX1 + ellipse.fR2) - x;
+
+         if (closed_ellipse) {
+            path = `M${-rx1},0A${rx1},${ry1},0,1,0,${rx1},0A${rx1},${ry1},0,1,0,${-rx1},0` +
+                   `M${-rx2},0A${rx2},${ry2},0,1,0,${rx2},0A${rx2},${ry2},0,1,0,${-rx2},0`;
+         } else {
+            const a1 = ellipse.fPhimin * dr, a2 = ellipse.fPhimax * dr,
+                  dx1 = Math.round(rx1 * Math.cos(a1)), dy1 = Math.round(ry1 * Math.sin(a1)),
+                  dx2 = Math.round(rx1 * Math.cos(a2)), dy2 = Math.round(ry1 * Math.sin(a2)),
+                  dx3 = Math.round(rx2 * Math.cos(a1)), dy3 = Math.round(ry2 * Math.sin(a1)),
+                  dx4 = Math.round(rx2 * Math.cos(a2)), dy4 = Math.round(ry2 * Math.sin(a2));
+
+            path = `M${dx2},${dy2}A${rx1},${ry1},0,${large_arc},0,${dx1},${dy1}` +
+                   `L${dx3},${dy3}A${rx2},${ry2},0,${large_arc},1,${dx4},${dy4}Z`;
+         }
+      } else if (ellipse.fTheta === 0) {
+         if (closed_ellipse)
+            path = `M${- rx},0A${rx},${ry},0,1,0,${rx},0A${rx},${ry},0,1,0,${- rx},0Z`;
+         else {
+            const x1 = Math.round(rx * Math.cos(ellipse.fPhimin * dr)),
+                  y1 = Math.round(ry * Math.sin(ellipse.fPhimin * dr)),
+                  x2 = Math.round(rx * Math.cos(ellipse.fPhimax * dr)),
+                  y2 = Math.round(ry * Math.sin(ellipse.fPhimax * dr));
+            path = no_edges ? 'M' : 'M0,0L';
+            path += `${x1},${y1}A${rx},${ry},0,${large_arc},1,${x2},${y2}`;
+            if (!no_edges)
+               path += 'Z';
+         }
+      } else {
+         const ct = Math.cos(ellipse.fTheta * dr), st = Math.sin(ellipse.fTheta * dr), phi1 = ellipse.fPhimin * dr,
+               phi2 = ellipse.fPhimax * dr, np = 200, dphi = (phi2 - phi1) / (np - (closed_ellipse ? 0 : 1));
+         let lastx = 0, lasty = 0;
+         if (!closed_ellipse && !no_edges)
+            path = 'M0,0';
+         for (let n = 0; n < np; ++n) {
+            const angle = phi1 + n * dphi, dx = ellipse.fR1 * Math.cos(angle), dy = ellipse.fR2 * Math.sin(angle),
+                  px = funcs.x(ellipse.fX1 + dx * ct - dy * st) - x, py = funcs.y(ellipse.fY1 + dx * st + dy * ct) - y;
+            if (!path)
+               path = `M${px},${py}`;
+            else if (lastx === px)
+               path += `v${py - lasty}`;
+            else if (lasty === py)
+               path += `h${px - lastx}`;
+            else
+               path += `l${px - lastx},${py - lasty}`;
+            lastx = px;
+            lasty = py;
+         }
+         if (!no_edges)
+            path += 'Z';
+      }
+
+      this.#x = x;
+      this.#y = y;
+
+      makeTranslate(g.append('svg:path'), x, y).attr('d', path).call(this.lineatt.func).call(this.fillatt.func);
+
+      assignContextMenu(this);
+
+      addMoveHandler(this);
+
+      return this;
+   }
+
+   /** @summary Draw TEllipse object */
+   static async draw(dom, obj, opt) {
+      const painter = new TEllipsePainter(dom, obj, opt);
+      return ensureTCanvas(painter, false).then(() => painter.redraw());
+   }
+
+} // class TEllipsePainter
+
+var TEllipsePainter$1 = /*#__PURE__*/Object.freeze({
+__proto__: null,
+TEllipsePainter: TEllipsePainter
 });
 
 /**
@@ -189979,6 +190162,7 @@ exports.clTBox = clTBox;
 exports.clTCanvas = clTCanvas;
 exports.clTClonesArray = clTClonesArray;
 exports.clTColor = clTColor;
+exports.clTCrown = clTCrown;
 exports.clTCutG = clTCutG;
 exports.clTDiamond = clTDiamond;
 exports.clTEllipse = clTEllipse;
