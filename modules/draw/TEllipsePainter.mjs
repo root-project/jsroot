@@ -32,6 +32,23 @@ class TEllipsePainter extends ObjectPainter {
       this.submitCanvExec(`SetX1(${ell.fX1});;SetY1(${ell.fY1});;Notify();;`);
    }
 
+   /** @summary Fill specific items */
+   fillContextMenuItems(menu) {
+      const ell = this.getObject();
+      menu.addSizeMenu('Rotation', 0, 360, 30, ell.fTheta, v => {
+         ell.fTheta = v;
+         this.interactiveRedraw(true, `exec:SetTheta(${v})`);
+      }, 'Ellipse rotation angle');
+      menu.addSizeMenu('Phi min', 0, 360, 30, ell.fPhimin, v => {
+         ell.fPhimin = v;
+         this.interactiveRedraw(true, `exec:SetPhimin(${v})`);
+      }, 'Ellipse phi minimum angle');
+      menu.addSizeMenu('Phi max', 0, 360, 30, ell.fPhimax, v => {
+         ell.fPhimax = v;
+         this.interactiveRedraw(true, `exec:SetPhimax(${v})`);
+      }, 'Ellipse phi maximum angle');
+   }
+
    /** @summary Redraw ellipse */
    redraw() {
       const ellipse = this.getObject(), closed_ellipse = (ellipse.fPhimin === 0) && (ellipse.fPhimax === 360),
