@@ -68,6 +68,7 @@ jobs:
           node demo/node/rntuple_buffer_test.js
           node demo/node/rntuple_test.js demo/node/rntuple_test.root
           node demo/node/rntuple_bitset_test.js demo/node/rntuple_bitset_test.root
+          node demo/node/rntuple_cluster_test.js demo/node/rntuple_cluster_test.root
           node demo/node/tree_int64_test.js demo/node/tree_int64_test.root
           node demo/node/tree_lzma_test.js demo/node/tree_lzma_test.root
           node demo/node/tree_tobject_test.js demo/node/tree_tobject_test.root
@@ -192,6 +193,7 @@ jobs:
           node demo/node/rntuple_buffer_test.js
           node demo/node/rntuple_test.js demo/node/rntuple_test.root
           node demo/node/rntuple_bitset_test.js demo/node/rntuple_bitset_test.root
+          node demo/node/rntuple_cluster_test.js demo/node/rntuple_cluster_test.root
           node demo/node/tree_int64_test.js demo/node/tree_int64_test.root
           node demo/node/tree_lzma_test.js demo/node/tree_lzma_test.root
           node demo/node/tree_tobject_test.js demo/node/tree_tobject_test.root
@@ -251,6 +253,7 @@ jobs:
           node demo/node/rntuple_buffer_test.js
           node demo/node/rntuple_test.js demo/node/rntuple_test.root
           node demo/node/rntuple_bitset_test.js demo/node/rntuple_bitset_test.root
+          node demo/node/rntuple_cluster_test.js demo/node/rntuple_cluster_test.root
           node demo/node/tree_int64_test.js demo/node/tree_int64_test.root
           node demo/node/tree_lzma_test.js demo/node/tree_lzma_test.root
           node demo/node/tree_tobject_test.js demo/node/tree_tobject_test.root
