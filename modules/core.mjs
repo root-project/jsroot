@@ -1509,8 +1509,8 @@ function create(typename, target) {
          create(clTAttLine, obj);
          create(clTAttFill, obj);
          create(clTAttMarker, obj);
-         extend(obj, { fFunctions: create(clTList), fHistogram: null,
-                       fMaxSize: 0, fMaximum: kNoZoom, fMinimum: kNoZoom, fNpoints: 0, fX: [], fY: [] });
+         extend(obj, { fNpoints: 0, fX: [], fY: [], fFunctions: create(clTList), fHistogram: null,
+                       fMaximum: kNoZoom, fMinimum: kNoZoom, fOption: '' });
          break;
       case clTGraphAsymmErrors:
          create(clTGraph, obj);
@@ -1748,7 +1748,7 @@ function createTGraph(npoints, xpts, ypts) {
    const graph = extend(create(clTGraph), { fBits: 0x408, fName: 'graph', fTitle: 'title' });
 
    if (npoints > 0) {
-      graph.fMaxSize = graph.fNpoints = npoints;
+      graph.fNpoints = npoints;
 
       const usex = isObject(xpts) && (xpts.length === npoints),
             usey = isObject(ypts) && (ypts.length === npoints);
