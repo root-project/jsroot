@@ -1,4 +1,5 @@
 import { ObjectPainter } from '../base/ObjectPainter.mjs';
+import { clTCrown } from '../core.mjs';
 import { makeTranslate } from '../base/BasePainter.mjs';
 import { ensureTCanvas } from '../gpad/TCanvasPainter.mjs';
 import { addMoveHandler } from '../gui/utils.mjs';
@@ -31,7 +32,7 @@ class TEllipsePainter extends ObjectPainter {
    /** @summary Redraw ellipse */
    redraw() {
       const ellipse = this.getObject(), closed_ellipse = (ellipse.fPhimin === 0) && (ellipse.fPhimax === 360),
-            is_crown = (ellipse._typename === 'TCrown');
+            is_crown = (ellipse._typename === clTCrown);
 
       this.createAttLine({ attr: ellipse });
       this.createAttFill({ attr: ellipse });
