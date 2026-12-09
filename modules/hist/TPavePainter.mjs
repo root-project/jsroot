@@ -341,10 +341,16 @@ class TPavePainter extends ObjectPainter {
 
          if (pt.fNpaves) {
             for (let n = pt.fNpaves - 1; n > 0; --n) {
-               g.append('svg:path')
-                .attr('d', `M${dx * 4 * n},${dy * 4 * n}h${width}v${height}h${-width}z`)
-                .call(this.fillatt.func)
-                .call(this.lineatt.func);
+               const elem =
+                  arc_radius
+                     ? g.append('svg:rect')
+                          .attr('x', dx * 4 * n)
+                          .attr('y', dy * 4 * n)
+                          .attr('rx', arc_radius)
+                          .attr('width', width)
+                          .attr('height', height)
+                     : g.append('svg:path').attr('d', `M${dx * 4 * n},${dy * 4 * n}h${width}v${height}h${- width}z`);
+               elem.call(this.fillatt.func).call(this.lineatt.func);
             }
          } else
             this.drawBorder(g, width, height, arc_radius);
@@ -1516,6 +1522,31 @@ class TPavePainter extends ObjectPainter {
                this.interactiveRedraw(true, `exec:SetNpaves(${val})`);
             });
          }
+         menu.sub('Text', () => {
+            const id = pave.fLines.arr.length - 1,
+                  lbl = pave.fLines.arr[id];
+            if (lbl.fTitle === undefined)
+               return;
+            menu.input('Edit text', lbl.fTitle).then(t => {
+               lbl.fTitle = t;
+               this.interactiveRedraw(true, `exec:GetLine(${id}->SetTitle("${t}"))`);
+            });
+         });
+
+         menu.add('Add line', () => menu.input('Add new line', `line${pave.fLines.arr.length}`).then(t => {
+            pave.AddText(t);
+            this.interactiveRedraw(true, `exec:AddText("${t}")`);
+         }));
+         if (pave.fLines.arr.length > 1) {
+            menu.add('Delete last', () => {
+               const cnt = pave.fLines.arr.length;
+               pave.fLines.arr.length = cnt - 1;
+               pave.fLines.opt.length = cnt - 1;
+               this.interactiveRedraw(true, 'exec:GetListOfLines()->RemoveLast()');
+            });
+         }
+
+         menu.endsub();
 
          if (this.isTitle()) {
             menu.add('Default position', () => {
