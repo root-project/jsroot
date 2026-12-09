@@ -1398,6 +1398,10 @@ function create(typename, target) {
          create(clTAttText, obj);
          extend(obj, { fLabel: '', fLongest: 27, fMargin: 0.05, fLines: create(clTList) });
          break;
+      case clTPavesText:
+         create(clTPaveText, obj);
+         extend(obj, { fNpaves: 5 });
+         break;
       case clTPaveStats:
          create(clTPaveText, obj);
          extend(obj, { fFillColor: gStyle.fStatColor, fFillStyle: gStyle.fStatStyle,

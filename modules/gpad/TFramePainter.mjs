@@ -1,6 +1,6 @@
 import { gStyle, settings, internals, isFunc, isStr, postponePromise, browser,
          clTAxis, clTFrame, kNoZoom, urlClassPrefix,
-         clTEllipse, clTArc, clTLine, clTArrow, clTBox, clTPaveText, create, clTLatex } from '../core.mjs';
+         clTEllipse, clTArc, clTLine, clTArrow, clTBox, clTPaveText, clTPavesText, create, clTLatex } from '../core.mjs';
 import { select as d3_select, pointer as d3_pointer,
          pointers as d3_pointers, drag as d3_drag, rgb as d3_rgb } from '../d3.mjs';
 import { getElementRect, getAbsPosInCanvas, makeTranslate, addHighlightStyle, getBoxDecorations } from '../base/BasePainter.mjs';
@@ -1166,10 +1166,12 @@ class FrameInteractive extends TooltipHandler {
             this.zoom_kind = 0;
             this.edit_object = obj;
          } else {
-            if (clname === clTPaveText) {
+            if ((clname === clTPaveText) || (clname === clTPavesText)) {
                obj.fInit = 0;
                obj.fOption = 'br';
                obj.fBorderSize = 4;
+               obj.fFillColor = 0;
+               obj.fFillStyle = 1001;
                const lbl = create(clTLatex);
                lbl.fTitle = '>';
                obj.fLines.Add(lbl);
@@ -1371,7 +1373,7 @@ class FrameInteractive extends TooltipHandler {
          this.shiftFrame(m0[0] - this.zoom_origin[2], m0[1] - this.zoom_origin[3], true);
          pr = this.sizeChanged();
       } else if (kind === 22) {
-         if (this.zoom_object._typename === clTPaveText) {
+         if ((this.zoom_object._typename === clTPaveText) || (this.zoom_object._typename === clTPavesText)) {
             this.edit_painter = this.zoom_painter;
             this.edit_object = this.zoom_object;
          } else
@@ -3079,7 +3081,7 @@ class TFramePainter extends FrameInteractive {
 
       if (pad) {
          menu.sub('Insert');
-         [clTLatex, clTLine, clTArrow, clTBox, clTEllipse, clTArc, clTPaveText].forEach(name => menu.add(name, name, arg => this.startInsert(arg)));
+         [clTLatex, clTLine, clTArrow, clTBox, clTEllipse, clTArc, clTPaveText, clTPavesText].forEach(name => menu.add(name, name, arg => this.startInsert(arg)));
          menu.endsub();
 
          menu.addchk(pad.fLogx, 'SetLogx', () => this.toggleAxisLog('x'));
