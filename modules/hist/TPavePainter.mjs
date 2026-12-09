@@ -380,7 +380,7 @@ class TPavePainter extends ObjectPainter {
                return this.drawPaletteAxis(width, height, arg);
          }
       }).then(() => {
-         if (this.isBatchMode() || (pt._typename === clTPave))
+         if (this.isBatchMode())
             return this;
 
          // here all kind of interactive settings
