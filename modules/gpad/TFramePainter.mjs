@@ -1214,6 +1214,10 @@ class FrameInteractive extends TooltipHandler {
                obj.fX[0] = obj.fX[1] = x1;
                obj.fY[0] = obj.fY[1] = y1;
             } else {
+               if (clname === clTBox) {
+                  obj.fFillColor = 11;
+                  obj.fFillStyle = 1001;
+               }
                obj.fX1 = obj.fX2 = x1;
                obj.fY1 = obj.fY2 = y1;
             }
