@@ -476,6 +476,10 @@ class TCanvasPainter extends TPadPainter {
 
          if (resized)
             this.sendResized(true);
+      } else if (msg.slice(0, 9) === 'TOOLBTNS:') {
+         const btns = parse(msg.slice(9)) || [];
+         if (isFunc(this.fillMenuBar))
+            this.fillMenuBar(btns);
       } else
          console.log(`unrecognized msg ${msg}`);
    }
