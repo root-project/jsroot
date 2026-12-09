@@ -60,7 +60,8 @@ class TEllipsePainter extends ObjectPainter {
       const g = this.createG(), funcs = this.getAxisToSvgFunc(), x = funcs.x(ellipse.fX1), y = funcs.y(ellipse.fY1),
             rx = is_crown && (ellipse.fR1 <= 0) ? (funcs.x(ellipse.fX1 + ellipse.fR2) - x)
                                                 : (funcs.x(ellipse.fX1 + ellipse.fR1) - x),
-            ry = y - funcs.y(ellipse.fY1 + ellipse.fR2), dr = Math.PI / 180;
+            ry = y - funcs.y(ellipse.fY1 + ellipse.fR2), dr = Math.PI / 180,
+            large_arc = (ellipse.fPhimax - ellipse.fPhimin >= 180) ? 1 : 0;
 
       let path = '';
 
@@ -69,11 +70,11 @@ class TEllipsePainter extends ObjectPainter {
                ry1 = ratio * (y - funcs.y(ellipse.fY1 + ellipse.fR1)), rx2 = funcs.x(ellipse.fX1 + ellipse.fR2) - x;
 
          if (closed_ellipse) {
-            path = `M${- rx1},0A${rx1},${ry1},0,1,0,${rx1},0A${rx1},${ry1},0,1,0,${- rx1},0` +
-                   `M${- rx2},0A${rx2},${ry2},0,1,0,${rx2},0A${rx2},${ry2},0,1,0,${- rx2},0`;
+            path = `M${-rx1},0A${rx1},${ry1},0,1,0,${rx1},0A${rx1},${ry1},0,1,0,${-rx1},0` +
+                   `M${-rx2},0A${rx2},${ry2},0,1,0,${rx2},0A${rx2},${ry2},0,1,0,${-rx2},0`;
          } else {
-            const large_arc = (ellipse.fPhimax - ellipse.fPhimin >= 180) ? 1 : 0, a1 = ellipse.fPhimin * dr,
-                  a2 = ellipse.fPhimax * dr, dx1 = Math.round(rx1 * Math.cos(a1)), dy1 = Math.round(ry1 * Math.sin(a1)),
+            const a1 = ellipse.fPhimin * dr, a2 = ellipse.fPhimax * dr,
+                  dx1 = Math.round(rx1 * Math.cos(a1)), dy1 = Math.round(ry1 * Math.sin(a1)),
                   dx2 = Math.round(rx1 * Math.cos(a2)), dy2 = Math.round(ry1 * Math.sin(a2)),
                   dx3 = Math.round(rx2 * Math.cos(a1)), dy3 = Math.round(ry2 * Math.sin(a1)),
                   dx4 = Math.round(rx2 * Math.cos(a2)), dy4 = Math.round(ry2 * Math.sin(a2));
@@ -89,7 +90,7 @@ class TEllipsePainter extends ObjectPainter {
                   y1 = Math.round(ry * Math.sin(ellipse.fPhimin * dr)),
                   x2 = Math.round(rx * Math.cos(ellipse.fPhimax * dr)),
                   y2 = Math.round(ry * Math.sin(ellipse.fPhimax * dr));
-            path = `M0,0L${x1},${y1}A${rx},${ry},0,1,1,${x2},${y2}Z`;
+            path = `M0,0L${x1},${y1}A${rx},${ry},0,${large_arc},1,${x2},${y2}Z`;
          }
       } else {
          const ct = Math.cos(ellipse.fTheta * dr), st = Math.sin(ellipse.fTheta * dr), phi1 = ellipse.fPhimin * dr,
