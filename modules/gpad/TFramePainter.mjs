@@ -1,7 +1,7 @@
 import { gStyle, settings, internals, isFunc, isStr, postponePromise, browser,
          clTAxis, clTFrame, kNoZoom, urlClassPrefix, create,
-         clTEllipse, clTArc, clTLine, clTArrow, clTBox, clTMarker,
-         clTPave, clTPaveLabel, clTPaveText, clTPavesText, clTDiamond, clTLatex, clTGraph } from '../core.mjs';
+         clTEllipse, clTArc, clTLine, clTArrow, clTBox, clTMarker, clTLatex,
+         clTPave, clTPaveLabel, clTPaveText, clTPavesText, clTDiamond, clTGraph, clTCutG } from '../core.mjs';
 import { select as d3_select, pointer as d3_pointer,
          pointers as d3_pointers, drag as d3_drag, rgb as d3_rgb } from '../d3.mjs';
 import { getElementRect, getAbsPosInCanvas, makeTranslate, addHighlightStyle, getBoxDecorations } from '../base/BasePainter.mjs';
@@ -1207,7 +1207,7 @@ class FrameInteractive extends TooltipHandler {
                   obj.fPhimin = 45;
                   obj.fPhimax = 315;
                }
-            } else if (clname === clTGraph) {
+            } else if ((clname === clTGraph) || (clname === clTCutG)) {
                obj.fName = `gr${internals.id_counter++}`;
                obj.fTitle = 'TGraph object';
                obj.fNpoints = 2;
@@ -1326,7 +1326,7 @@ class FrameInteractive extends TooltipHandler {
          if ((clname === clTLine) || (clname === clTArrow)) {
             obj.fX2 = x2;
             obj.fY2 = y2;
-         } else if (clname === clTGraph) {
+         } else if ((clname === clTGraph) || (clname === clTCutG)) {
             obj.fX[obj.fNpoints - 1] = x2;
             obj.fY[obj.fNpoints - 1] = y2;
             this.zoom_painter?.createBins();
@@ -1407,7 +1407,7 @@ class FrameInteractive extends TooltipHandler {
              (clname === clTPavesText) || (clname === clTDiamond)) {
             this.edit_painter = this.zoom_painter;
             this.edit_object = obj;
-         } else if (clname === clTGraph) {
+         } else if ((clname === clTGraph) || (clname === clTCutG)) {
             // editing continues and handlers not removed, add new points if previous differs
             const np = obj.fNpoints;
             if ((obj.fX[np - 2] !== obj.fX[np - 1]) || (obj.fY[np - 2] !== obj.fY[np - 1])) {
@@ -1506,13 +1506,18 @@ class FrameInteractive extends TooltipHandler {
             obj = this.zoom_object;
 
       // special case of TGraph editing
-      if ((this.zoom_kind === 22) && obj?._typename === clTGraph) {
-         const np = obj.fNpoints;
+      if ((this.zoom_kind === 22) && ((obj?._typename === clTGraph) || (obj?._typename === clTCutG))) {
+         let np = obj.fNpoints;
          if ((obj.fX[np - 2] === obj.fX[np - 1]) && (obj.fY[np - 2] === obj.fY[np - 1]) && (np > 2)) {
-            obj.fNpoints--;
+            obj.fNpoints = --np;
             obj.fY.length = obj.fX.length = obj.fNpoints;
          }
-
+         // ensure that TCutG first and last points the same
+         if ((obj?._typename === clTCutG) && (np > 1) && ((obj.fX[np - 1] !== obj.fX[0]) || (obj.fY[np - 1] !== obj.fY[0]))) {
+            obj.fNpoints = ++np;
+            obj.fX[np - 1] = obj.fX[0];
+            obj.fY[np - 1] = obj.fY[0];
+         }
          this.getPadPainter()?.addNewObject(obj);
       }
 
@@ -3141,7 +3146,7 @@ class TFramePainter extends FrameInteractive {
       if (pad) {
          menu.sub('Insert');
          [clTLatex, clTLine, clTArrow, clTBox, clTMarker, clTEllipse, clTArc, clTPave, clTPaveLabel, clTPaveText,
-          clTPavesText, clTDiamond, clTGraph]
+          clTPavesText, clTDiamond, clTGraph, clTCutG]
             .forEach(name => menu.add(name, name, arg => this.startInsert(arg)));
          menu.endsub();
 

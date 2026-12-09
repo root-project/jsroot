@@ -1516,6 +1516,10 @@ function create(typename, target) {
          create(clTGraph, obj);
          extend(obj, { fEXlow: [], fEXhigh: [], fEYlow: [], fEYhigh: [] });
          break;
+      case clTCutG:
+         create(clTGraph, obj);
+         extend(obj, { fVarX: '', fVarY: '' });
+         break;
       case clTMultiGraph:
          create(clTNamed, obj);
          extend(obj, { fFunctions: create(clTList), fGraphs: create(clTList),
