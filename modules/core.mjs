@@ -1393,6 +1393,11 @@ function create(typename, target) {
       case clTAttText:
          extend(obj, { fTextAngle: 0, fTextSize: 0, fTextAlign: 22, fTextColor: 1, fTextFont: 42 });
          break;
+      case clTPaveLabel:
+         create(clTPave, obj);
+         create(clTAttText, obj);
+         extend(obj, { fLabel: '' });
+         break;
       case clTPaveText:
          create(clTPave, obj);
          create(clTAttText, obj);
@@ -1408,6 +1413,9 @@ function create(typename, target) {
                        fTextFont: gStyle.fStatFont, fTextSize: gStyle.fStatFontSize, fTextColor: gStyle.fStatTextColor,
                        fBorderSize: gStyle.fStatBorderSize,
                        fOptFit: gStyle.fOptFit, fOptStat: gStyle.fOptStat, fFitFormat: gStyle.fFitFormat, fStatFormat: gStyle.fStatFormat, fParent: null });
+         break;
+      case clTDiamond:
+         create(clTPaveText, obj);
          break;
       case clTLegend:
          create(clTPave, obj);
@@ -1829,7 +1837,7 @@ function getMethods(typename, obj) {
       };
    }
 
-   if ((typename === clTPaveText) || (typename === clTPaveStats)) {
+   if ((typename === clTPaveText) || (typename === clTPavesText) || (typename === clTPaveStats) || (typename === clTDiamond)) {
       m.AddText = function(txt) {
          const line = create(clTLatex);
          line.fTitle = txt;

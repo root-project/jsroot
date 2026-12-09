@@ -1,6 +1,7 @@
 import { gStyle, settings, internals, isFunc, isStr, postponePromise, browser,
-         clTAxis, clTFrame, kNoZoom, urlClassPrefix,
-         clTEllipse, clTArc, clTLine, clTArrow, clTBox, clTPaveText, clTPavesText, create, clTLatex } from '../core.mjs';
+         clTAxis, clTFrame, kNoZoom, urlClassPrefix, create,
+         clTEllipse, clTArc, clTLine, clTArrow, clTBox, clTMarker,
+         clTPave, clTPaveLabel, clTPaveText, clTPavesText, clTDiamond, clTLatex } from '../core.mjs';
 import { select as d3_select, pointer as d3_pointer,
          pointers as d3_pointers, drag as d3_drag, rgb as d3_rgb } from '../d3.mjs';
 import { getElementRect, getAbsPosInCanvas, makeTranslate, addHighlightStyle, getBoxDecorations } from '../base/BasePainter.mjs';
@@ -885,19 +886,32 @@ class FrameInteractive extends TooltipHandler {
       if (!this.edit_object)
          return false;
 
-      const lbl = (this.edit_object._typename === clTLatex) ? this.edit_object : this.edit_object.fLines?.arr[0],
-            len = lbl.fTitle.length,
-            has_esc = (len > 0) && (lbl.fTitle[len - 1] === '>'),
+      let lbl, ltx = null;
+
+      if (this.edit_object._typename === clTPaveLabel)
+         lbl = this.edit_object.fLabel;
+      else {
+         ltx = (this.edit_object._typename === clTLatex) ? this.edit_object : this.edit_object.fLines?.arr[0];
+         lbl = ltx.fTitle;
+      }
+
+      const len = lbl.length,
+            has_esc = (len > 0) && (lbl[len - 1] === '>'),
             is_enter = key === 'Enter';
       if (has_esc)
-         lbl.fTitle = lbl.fTitle.slice(0, len - 1);
+         lbl = lbl.slice(0, len - 1);
 
       if (key.length === 1)
-         lbl.fTitle += key;
-      else if ((key === 'Backspace') && (lbl.fTitle.length > 0))
-         lbl.fTitle = lbl.fTitle.slice(0, lbl.fTitle.length - 1);
-      if (has_esc && (!is_enter || (lbl.fTitle.length === 0)))
-         lbl.fTitle += '>';
+         lbl += key;
+      else if ((key === 'Backspace') && (lbl.length > 0))
+         lbl = lbl.slice(0, lbl.length - 1);
+      if (has_esc && (!is_enter || (lbl.length === 0)))
+         lbl += '>';
+
+      if (ltx)
+         ltx.fTitle = lbl;
+      else
+         this.edit_object.fLabel = lbl;
 
       this.edit_painter?.redraw();
       if (is_enter) {
@@ -1165,18 +1179,25 @@ class FrameInteractive extends TooltipHandler {
             obj.fTextFont = 62;
             this.zoom_kind = 0;
             this.edit_object = obj;
+         } else if (clname === clTMarker) {
+            obj.fX = x1;
+            obj.fY = y1;
+            obj.fMarkerSize = 3;
+            obj.fMarkerStyle = 34;
+            this.zoom_kind = 0;
          } else {
-            if ((clname === clTPaveText) || (clname === clTPavesText)) {
+            if ((clname === clTPave) || (clname === clTPaveLabel) || (clname === clTPaveText) || (clname === clTPavesText) || (clname === clTDiamond)) {
                obj.fInit = 0;
                obj.fOption = 'br';
                obj.fBorderSize = 4;
                obj.fFillColor = 0;
                obj.fFillStyle = 1001;
-               const lbl = create(clTLatex);
-               lbl.fTitle = '>';
-               obj.fLines.Add(lbl);
                obj.fX1 = obj.fX2 = x1;
                obj.fY1 = obj.fY2 = y1;
+               if (isFunc(obj.AddText))
+                  obj.AddText('>');
+               else if (obj.fLabel === '')
+                  obj.fLabel = '>';
             } else if ((clname === clTEllipse) || (clname === clTArc)) {
                obj.fX1 = x1;
                obj.fY1 = y1;
@@ -1197,11 +1218,13 @@ class FrameInteractive extends TooltipHandler {
             this.zoom_painter = null;
          }
          pp.drawObject(pp, obj, '').then(op => {
-            if (this.zoom_kind)
-               this.zoom_painter = op;
-            else
+            // mark painter as manually created
+            // in TWebCanvas removed by next update - so object must be send to server
+            op.$manual_created = true;
+            if (this.edit_object)
                this.edit_painter = op;
-            op.$manual_created = true; // will remove with next web canvas update
+            else if (this.zoom_object)
+               this.zoom_painter = op;
          });
       } else {
          this.zoom_kind = 1; // x and y
@@ -1373,7 +1396,8 @@ class FrameInteractive extends TooltipHandler {
          this.shiftFrame(m0[0] - this.zoom_origin[2], m0[1] - this.zoom_origin[3], true);
          pr = this.sizeChanged();
       } else if (kind === 22) {
-         if ((this.zoom_object._typename === clTPaveText) || (this.zoom_object._typename === clTPavesText)) {
+         if ((this.zoom_object._typename === clTPaveLabel) || (this.zoom_object._typename === clTPaveText) ||
+             (this.zoom_object._typename === clTPavesText) || (this.zoom_object._typename === clTDiamond)) {
             this.edit_painter = this.zoom_painter;
             this.edit_object = this.zoom_object;
          } else
@@ -1893,6 +1917,8 @@ class FrameInteractive extends TooltipHandler {
       delete this.zoom_origin;
       delete this.zoom_lastpos;
       delete this.zoom_labels;
+      delete this.zoom_object_x1;
+      delete this.zoom_object_y1;
       delete this.zoom_gtfuncs;
       delete this.zoom_object;
       delete this.zoom_painter;
@@ -3081,7 +3107,7 @@ class TFramePainter extends FrameInteractive {
 
       if (pad) {
          menu.sub('Insert');
-         [clTLatex, clTLine, clTArrow, clTBox, clTEllipse, clTArc, clTPaveText, clTPavesText].forEach(name => menu.add(name, name, arg => this.startInsert(arg)));
+         [clTLatex, clTLine, clTArrow, clTBox, clTMarker, clTEllipse, clTArc, clTPave, clTPaveLabel, clTPaveText, clTPavesText, clTDiamond].forEach(name => menu.add(name, name, arg => this.startInsert(arg)));
          menu.endsub();
 
          menu.addchk(pad.fLogx, 'SetLogx', () => this.toggleAxisLog('x'));
