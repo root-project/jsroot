@@ -19,10 +19,10 @@ jobs:
         cxx: [g++-13, g++-14]
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Use Node.js ${{ matrix.node-version }}
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: ${{ matrix.node-version }}
           cache: 'npm'
@@ -85,12 +85,12 @@ jobs:
 
     steps:
       - name: Checkout jsroot
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           path: 'jsroot'
 
       - name: Checkout jsroot-test repo
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: 'linev/jsroot-test'
           path: 'jsroot-test'
@@ -106,7 +106,7 @@ jobs:
             git status
 
       - name: Use Node.js ${{ matrix.node-version }}
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           cache-dependency-path: jsroot/package-lock.json
           node-version: ${{ matrix.node-version }}
@@ -144,9 +144,9 @@ jobs:
         node-version: [22.x, 24.x, 26.x]
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Use Node.js ${{ matrix.node-version }}
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: ${{ matrix.node-version }}
           cache: 'npm'
@@ -208,9 +208,9 @@ jobs:
         node-version: [22.x, 24.x]
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Use Node.js ${{ matrix.node-version }}
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: ${{ matrix.node-version }}
           cache: 'npm'
