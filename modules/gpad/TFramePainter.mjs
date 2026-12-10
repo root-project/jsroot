@@ -1,7 +1,5 @@
-import { gStyle, settings, internals, isFunc, isStr, postponePromise, browser, BIT,
-         clTAxis, clTFrame, kNoZoom, urlClassPrefix, create,
-         clTEllipse, clTArc, clTLine, clTArrow, clTBox, clTMarker, clTLatex,
-         clTPave, clTPaveLabel, clTPaveText, clTPavesText, clTDiamond, clTGraph, clTCutG } from '../core.mjs';
+import { gStyle, settings, internals, isFunc, isStr, postponePromise, browser,
+         clTAxis, clTFrame, kNoZoom, urlClassPrefix } from '../core.mjs';
 import { select as d3_select, pointer as d3_pointer,
          pointers as d3_pointers, drag as d3_drag, rgb as d3_rgb } from '../d3.mjs';
 import { getElementRect, getAbsPosInCanvas, makeTranslate, addHighlightStyle, getBoxDecorations } from '../base/BasePainter.mjs';
@@ -881,54 +879,6 @@ class FrameInteractive extends TooltipHandler {
       return this;
    }
 
-   /** @summary Handle text editing in newly created object until Enter is pressed */
-   textEditing(evnt, key) {
-      if (!this.edit_object)
-         return false;
-
-      let lbl, ltx = null;
-
-      if (this.edit_object._typename === clTPaveLabel)
-         lbl = this.edit_object.fLabel;
-      else {
-         ltx = (this.edit_object._typename === clTLatex) ? this.edit_object : this.edit_object.fLines?.arr[0];
-         lbl = ltx.fTitle;
-      }
-
-      const len = lbl.length,
-            has_esc = (len > 0) && (lbl[len - 1] === '>'),
-            is_enter = key === 'Enter';
-      if (has_esc)
-         lbl = lbl.slice(0, len - 1);
-
-      if (key.length === 1)
-         lbl += key;
-      else if (key === 'Backspace') {
-         if (lbl.length > 0)
-            lbl = lbl.slice(0, lbl.length - 1);
-      } else if (!is_enter)
-         return;
-
-      // prevent propogation of keyboard events when editing
-      evnt?.stopPropagation();
-      evnt?.preventDefault();
-
-      if (has_esc && (!is_enter || (lbl.length === 0)))
-         lbl += '>';
-
-      if (ltx)
-         ltx.fTitle = lbl;
-      else
-         this.edit_object.fLabel = lbl;
-
-      this.edit_painter?.redraw();
-      if (is_enter) {
-         this.getPadPainter()?.addNewObject(this.edit_object);
-         delete this.edit_object;
-         delete this.edit_painter;
-      }
-      return true;
-   }
 
    /** @summary Handle key press */
    processKeyPress(evnt) {
@@ -937,9 +887,6 @@ class FrameInteractive extends TooltipHandler {
          return true;
 
       let key = evnt.key;
-
-      if (this.edit_object && this.edit_painter)
-         return this.textEditing(evnt, key);
 
       const allowed = ['PageUp', 'PageDown', 'ArrowLeft', 'ArrowUp', 'ArrowRight', 'ArrowDown', 'PrintScreen', 'Escape', '*'],
             main = this.selectDom(),
@@ -1105,11 +1052,6 @@ class FrameInteractive extends TooltipHandler {
          this.zoom(xmin, xmax, ymin, ymax);
    }
 
-   /** @summary Start insert of new object of specified class */
-   startInsert(clname) {
-      this.insert_class = clname;
-   }
-
    /** @summary Start mouse rect zooming */
    startRectSel(evnt) {
       // ignore when touch selection is activated
@@ -1121,16 +1063,7 @@ class FrameInteractive extends TooltipHandler {
 
       const frame = this.getFrameSvg(),
             pos = d3_pointer(evnt, frame.node()),
-            pos0 = d3_pointer(evnt, this.getCanvSvg().node()),
-            clname = this.insert_class;
-
-
-      // insert mode always cleared by first click
-      delete this.insert_class;
-
-      // if was started editing - complete it now
-      if (this.edit_object && this.edit_painter)
-         this.textEditing(null, 'Enter');
+            pos0 = d3_pointer(evnt, this.getCanvSvg().node());
 
       if ((evnt.buttons === 3) || (evnt.button === 1)) {
          this.clearInteractiveElements();
@@ -1176,79 +1109,6 @@ class FrameInteractive extends TooltipHandler {
          this.zoom_origin[0] = this.zoom_curr[0];
          this.zoom_curr[0] += 1;
          this.zoom_curr[1] = h;
-      } else if (clname) {
-         this.zoom_kind = 22; // inserting object
-         const gr = this.getGrFuncs(),
-               x1 = gr.revertAxis('x', pos[0]),
-               y1 = gr.revertAxis('y', pos[1]),
-               obj = create(clname),
-               pp = this.getPadPainter();
-         if (clname === clTLatex) {
-            obj.fTitle = '>';
-            obj.fX = x1;
-            obj.fY = y1;
-            obj.fTextSize = 0.05;
-            obj.fTextFont = 62;
-            this.zoom_kind = 0;
-            this.edit_object = obj;
-         } else if (clname === clTMarker) {
-            obj.fX = x1;
-            obj.fY = y1;
-            obj.fMarkerSize = 3;
-            obj.fMarkerStyle = 34;
-            this.zoom_kind = 0;
-         } else {
-            if ((clname === clTPave) || (clname === clTPaveLabel) || (clname === clTPaveText) || (clname === clTPavesText) || (clname === clTDiamond)) {
-               obj.fInit = 0;
-               obj.fOption = 'br';
-               obj.fBorderSize = 4;
-               obj.fFillColor = 0;
-               obj.fFillStyle = 1001;
-               obj.fX1 = obj.fX2 = x1;
-               obj.fY1 = obj.fY2 = y1;
-               if (isFunc(obj.AddText))
-                  obj.AddText('>');
-               else if (obj.fLabel === '')
-                  obj.fLabel = '>';
-            } else if ((clname === clTEllipse) || (clname === clTArc)) {
-               obj.fX1 = x1;
-               obj.fY1 = y1;
-               obj.fFillColor = 11;
-               obj.fFillStyle = 1001;
-               if (clname === clTArc) {
-                  obj.fPhimin = 45;
-                  obj.fPhimax = 270;
-                  obj.SetBit(BIT(9), true); // kNoEdges
-               }
-            } else if ((clname === clTGraph) || (clname === clTCutG)) {
-               obj.fName = `gr${internals.id_counter++}`;
-               obj.fTitle = 'TGraph object';
-               obj.fNpoints = 2;
-               obj.fX[0] = obj.fX[1] = x1;
-               obj.fY[0] = obj.fY[1] = y1;
-            } else {
-               if (clname === clTBox) {
-                  obj.fFillColor = 11;
-                  obj.fFillStyle = 1001;
-               }
-               obj.fX1 = obj.fX2 = x1;
-               obj.fY1 = obj.fY2 = y1;
-            }
-            this.zoom_object_x1 = x1;
-            this.zoom_object_y1 = y1;
-            this.zoom_gtfuncs = gr;
-            this.zoom_object = obj;
-            this.zoom_painter = null;
-         }
-         pp.drawObject(pp, obj, '').then(op => {
-            // mark painter as manually created
-            // in TWebCanvas removed by next update - so object must be send to server
-            op.$manual_created = true;
-            if (this.edit_object)
-               this.edit_painter = op;
-            else if (this.zoom_object)
-               this.zoom_painter = op;
-         });
       } else {
          this.zoom_kind = 1; // x and y
          this.zoom_origin[0] = this.zoom_curr[0];
@@ -1337,35 +1197,6 @@ class FrameInteractive extends TooltipHandler {
       if (this.zoom_labels)
          return this.zoom_labels.processLabelsMove('move', m);
 
-      if (this.zoom_kind === 22) {
-         const x2 = this.zoom_gtfuncs.revertAxis('x', m[0]),
-               y2 = this.zoom_gtfuncs.revertAxis('y', m[1]),
-               obj = this.zoom_object,
-               clname = obj._typename;
-
-         if ((clname === clTLine) || (clname === clTArrow)) {
-            obj.fX2 = x2;
-            obj.fY2 = y2;
-         } else if ((clname === clTGraph) || (clname === clTCutG)) {
-            obj.fX[obj.fNpoints - 1] = x2;
-            obj.fY[obj.fNpoints - 1] = y2;
-            this.zoom_painter?.createBins();
-         } else if ((clname === clTEllipse) || (clname === clTArc)) {
-            obj.fX1 = (this.zoom_object_x1 + x2) / 2;
-            obj.fY1 = (this.zoom_object_y1 + y2) / 2;
-            obj.fR1 = Math.abs(this.zoom_object_x1 - x2) / 2;
-            obj.fR2 = Math.abs(this.zoom_object_y1 - y2) / 2;
-         } else {
-            obj.fX1 = Math.min(this.zoom_object_x1, x2);
-            obj.fX2 = Math.max(this.zoom_object_x1, x2);
-            obj.fY1 = Math.min(this.zoom_object_y1, y2);
-            obj.fY2 = Math.max(this.zoom_object_y1, y2);
-         }
-         if (obj.fInit)
-            obj.fInit = 0;
-         return this.zoom_painter?.redraw();
-      }
-
       this.zoom_lastpos[0] = m[0];
       this.zoom_lastpos[1] = m[1];
 
@@ -1424,23 +1255,6 @@ class FrameInteractive extends TooltipHandler {
          kind = 0;
          this.shiftFrame(m0[0] - this.zoom_origin[2], m0[1] - this.zoom_origin[3], true);
          pr = this.sizeChanged();
-      } else if (kind === 22) {
-         const obj = this.zoom_object, clname = obj._typename;
-         if ((clname === clTPaveLabel) || (clname === clTPaveText) ||
-             (clname === clTPavesText) || (clname === clTDiamond)) {
-            this.edit_painter = this.zoom_painter;
-            this.edit_object = obj;
-         } else if ((clname === clTGraph) || (clname === clTCutG)) {
-            // editing continues and handlers not removed, add new points if previous differs
-            const np = obj.fNpoints;
-            if ((obj.fX[np - 2] !== obj.fX[np - 1]) || (obj.fY[np - 2] !== obj.fY[np - 1])) {
-               obj.fNpoints++;
-               obj.fX[np] = obj.fX[np - 1];
-               obj.fY[np] = obj.fY[np - 1];
-            }
-            return;
-         } else
-            this.getPadPainter()?.addNewObject(this.zoom_object);
       } else {
          const changed = [this.can_zoom_x, this.can_zoom_y];
          m[0] = Math.max(0, Math.min(this.getFrameWidth(), m[0]));
@@ -1528,24 +1342,7 @@ class FrameInteractive extends TooltipHandler {
 
       evnt.preventDefault();
       const m = d3_pointer(evnt, this.getFrameSvg().node()),
-            fw = this.getFrameWidth(), fh = this.getFrameHeight(),
-            obj = this.zoom_object;
-
-      // special case of TGraph editing
-      if ((this.zoom_kind === 22) && ((obj?._typename === clTGraph) || (obj?._typename === clTCutG))) {
-         let np = obj.fNpoints;
-         if ((obj.fX[np - 2] === obj.fX[np - 1]) && (obj.fY[np - 2] === obj.fY[np - 1]) && (np > 2)) {
-            obj.fNpoints = --np;
-            obj.fY.length = obj.fX.length = obj.fNpoints;
-         }
-         // ensure that TCutG first and last points the same
-         if ((obj?._typename === clTCutG) && (np > 1) && ((obj.fX[np - 1] !== obj.fX[0]) || (obj.fY[np - 1] !== obj.fY[0]))) {
-            obj.fNpoints = ++np;
-            obj.fX[np - 1] = obj.fX[0];
-            obj.fY[np - 1] = obj.fY[0];
-         }
-         this.getPadPainter()?.addNewObject(obj);
-      }
+            fw = this.getFrameWidth(), fh = this.getFrameHeight();
 
       this.clearInteractiveElements(!evnt.$emul);
 
@@ -1978,11 +1775,6 @@ class FrameInteractive extends TooltipHandler {
       delete this.zoom_origin;
       delete this.zoom_lastpos;
       delete this.zoom_labels;
-      delete this.zoom_object_x1;
-      delete this.zoom_object_y1;
-      delete this.zoom_gtfuncs;
-      delete this.zoom_object;
-      delete this.zoom_painter;
       delete this.zoom_postpone_id;
 
       if (clear_zoom_handlers && (typeof window !== undefined))
@@ -3170,12 +2962,6 @@ class TFramePainter extends FrameInteractive {
       menu.add('Unzoom all', () => this.unzoom('all'));
 
       if (pad) {
-         menu.sub('Insert');
-         [clTLatex, clTLine, clTArrow, clTBox, clTMarker, clTEllipse, clTArc, clTPave, clTPaveLabel, clTPaveText,
-          clTPavesText, clTDiamond, clTGraph, clTCutG]
-            .forEach(name => menu.add(name, name, arg => this.startInsert(arg)));
-         menu.endsub();
-
          menu.addchk(pad.fLogx, 'SetLogx', () => this.toggleAxisLog('x'));
          menu.addchk(pad.fLogy, 'SetLogy', () => this.toggleAxisLog('y'));
 
