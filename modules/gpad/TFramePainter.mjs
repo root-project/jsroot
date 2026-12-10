@@ -1,4 +1,4 @@
-import { gStyle, settings, internals, isFunc, isStr, postponePromise, browser,
+import { gStyle, settings, internals, isFunc, isStr, postponePromise, browser, BIT,
          clTAxis, clTFrame, kNoZoom, urlClassPrefix, create,
          clTEllipse, clTArc, clTLine, clTArrow, clTBox, clTMarker, clTLatex,
          clTPave, clTPaveLabel, clTPaveText, clTPavesText, clTDiamond, clTGraph, clTCutG } from '../core.mjs';
@@ -882,7 +882,7 @@ class FrameInteractive extends TooltipHandler {
    }
 
    /** @summary Handle text editing in newly created object until Enter is pressed */
-   textEditing(key) {
+   textEditing(evnt, key) {
       if (!this.edit_object)
          return false;
 
@@ -903,8 +903,16 @@ class FrameInteractive extends TooltipHandler {
 
       if (key.length === 1)
          lbl += key;
-      else if ((key === 'Backspace') && (lbl.length > 0))
-         lbl = lbl.slice(0, lbl.length - 1);
+      else if (key === 'Backspace') {
+         if (lbl.length > 0)
+            lbl = lbl.slice(0, lbl.length - 1);
+      } else if (!is_enter)
+         return;
+
+      // prevent propogation of keyboard events when editing
+      evnt?.stopPropagation();
+      evnt?.preventDefault();
+
       if (has_esc && (!is_enter || (lbl.length === 0)))
          lbl += '>';
 
@@ -931,7 +939,7 @@ class FrameInteractive extends TooltipHandler {
       let key = evnt.key;
 
       if (this.edit_object && this.edit_painter)
-         return this.textEditing(key);
+         return this.textEditing(evnt, key);
 
       const allowed = ['PageUp', 'PageDown', 'ArrowLeft', 'ArrowUp', 'ArrowRight', 'ArrowDown', 'PrintScreen', 'Escape', '*'],
             main = this.selectDom(),
@@ -1118,7 +1126,7 @@ class FrameInteractive extends TooltipHandler {
 
       // if was started editing - complete it now
       if (this.edit_object && this.edit_painter)
-         this.textEditing('Enter');
+         this.textEditing(null, 'Enter');
 
       if ((evnt.buttons === 3) || (evnt.button === 1)) {
          this.clearInteractiveElements();
@@ -1205,7 +1213,8 @@ class FrameInteractive extends TooltipHandler {
                obj.fFillStyle = 1001;
                if (clname === clTArc) {
                   obj.fPhimin = 45;
-                  obj.fPhimax = 315;
+                  obj.fPhimax = 270;
+                  obj.SetBit(BIT(9), true); // kNoEdges
                }
             } else if ((clname === clTGraph) || (clname === clTCutG)) {
                obj.fName = `gr${internals.id_counter++}`;
