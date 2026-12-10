@@ -269,6 +269,10 @@ class TPadPainter extends ObjectPainter {
    #fast_drawing; // fast drawing flag
    #resize_tmout; // timeout handle for resize
    #start_draw_tm;  // time when start drawing primitives
+   #insert_painter; // painter during insert object interactive handler
+   #keys_handler;  // keys handler function when insert edit mode is required
+   #insert_x1; // start point for insert
+   #insert_y1; // start point for insert
 
    /** @summary constructor
      * @param {object|string} dom - DOM element for drawing or element id
@@ -1154,13 +1158,28 @@ class TPadPainter extends ObjectPainter {
 
    /** @summary Add handlers to process insert new object
      * @private */
-   addInsertInteractive(kind = 0, painter = undefined) {
+   addInsertInteractive(kind = -1) {
       const svg = this.getPadSvg();
 
       svg.on('mousedown', kind === 0 ? evnt => this.#mouseDown(evnt) : null);
-      // svg.on('dblclick', evnt => this.mouseDlClick(evnt));
+      svg.on('mousemove', kind === 1 ? evnt => this.#mouseMove(evnt) : null);
+      svg.on('mouseup', kind === 1 ? evnt => this.#mouseUp(evnt) : null);
+      svg.on('dblclick', kind === 1 ? evnt => this.#mouseDoubleClick(evnt) : null);
 
-      this.edit_painter = kind > 0 ? painter : undefined;
+      if ((kind === 2) && !this.#keys_handler) {
+         this.#keys_handler = evnt => this.#keyPressed(evnt);
+         window.addEventListener('keydown', this.#keys_handler, false);
+      }
+
+      if (kind < 0) {
+         this.#insert_painter = undefined;
+         this.#insert_x1 = undefined;
+         this.#insert_y1 = undefined;
+         if (this.#keys_handler) {
+            window.removeEventListener('keydown', this.#keys_handler, false);
+            this.#keys_handler = undefined;
+         }
+      }
    }
 
    /** @summary Converts pad SVG x or y coordinates into axis values.
@@ -1181,7 +1200,7 @@ class TPadPainter extends ObjectPainter {
       return value;
    }
 
-   /** @summary mousedown handler */
+   /** @summary mousedown handler for insert new objects */
    #mouseDown(evnt) {
       const clname = this.insert_class;
       delete this.insert_class;
@@ -1209,60 +1228,172 @@ class TPadPainter extends ObjectPainter {
          obj.fMarkerSize = 3;
          obj.fMarkerStyle = 34;
          modify_kind = -1; // immediately clear handlers
+      } else if ((clname === clTPave) || (clname === clTPaveLabel) || (clname === clTPaveText) || (clname === clTPavesText) || (clname === clTDiamond)) {
+         obj.fInit = 0;
+         obj.fOption = 'br';
+         obj.fBorderSize = 4;
+         obj.fFillColor = 0;
+         obj.fFillStyle = 1001;
+         obj.fX1 = obj.fX2 = x1;
+         obj.fY1 = obj.fY2 = y1;
+         if (isFunc(obj.AddText))
+            obj.AddText('>');
+         else if (obj.fLabel === '')
+            obj.fLabel = '>';
+      } else if ((clname === clTEllipse) || (clname === clTArc)) {
+         obj.fX1 = x1;
+         obj.fY1 = y1;
+         obj.fFillColor = 11;
+         obj.fFillStyle = 1001;
+         if (clname === clTArc) {
+            obj.fPhimin = 45;
+            obj.fPhimax = 270;
+            obj.SetBit(BIT(9), true); // kNoEdges
+         }
+      } else if ((clname === clTGraph) || (clname === clTCutG)) {
+         obj.fName = `gr${internals.id_counter++}`;
+         obj.fTitle = 'TGraph object';
+         obj.fNpoints = 2;
+         obj.fOption = 'L';
+         obj.fX[0] = obj.fX[1] = x1;
+         obj.fY[0] = obj.fY[1] = y1;
       } else {
-         if ((clname === clTPave) || (clname === clTPaveLabel) || (clname === clTPaveText) || (clname === clTPavesText) || (clname === clTDiamond)) {
-            obj.fInit = 0;
-            obj.fOption = 'br';
-            obj.fBorderSize = 4;
-            obj.fFillColor = 0;
-            obj.fFillStyle = 1001;
-            obj.fX1 = obj.fX2 = x1;
-            obj.fY1 = obj.fY2 = y1;
-            if (isFunc(obj.AddText))
-               obj.AddText('>');
-            else if (obj.fLabel === '')
-               obj.fLabel = '>';
-         } else if ((clname === clTEllipse) || (clname === clTArc)) {
-            obj.fX1 = x1;
-            obj.fY1 = y1;
+         if (clname === clTBox) {
             obj.fFillColor = 11;
             obj.fFillStyle = 1001;
-            if (clname === clTArc) {
-               obj.fPhimin = 45;
-               obj.fPhimax = 270;
-               obj.SetBit(BIT(9), true); // kNoEdges
-            }
-         } else if ((clname === clTGraph) || (clname === clTCutG)) {
-            obj.fName = `gr${internals.id_counter++}`;
-            obj.fTitle = 'TGraph object';
-            obj.fNpoints = 2;
-            obj.fX[0] = obj.fX[1] = x1;
-            obj.fY[0] = obj.fY[1] = y1;
-         } else {
-            if (clname === clTBox) {
-               obj.fFillColor = 11;
-               obj.fFillStyle = 1001;
-            }
-            obj.fX1 = obj.fX2 = x1;
-            obj.fY1 = obj.fY2 = y1;
          }
-         this.edit_x1 = x1;
-         this.edit_y1 = y1;
+         obj.fX1 = obj.fX2 = x1;
+         obj.fY1 = obj.fY2 = y1;
       }
+      this.#insert_x1 = x1;
+      this.#insert_y1 = y1;
       this.drawObject(this, obj, '').then(op => {
          // mark painter as manually created
          // in TWebCanvas removed by next update - so object must be send to server
          op.$manual_created = true;
-         this.addInsertInteractive(modify_kind, op);
+         this.#insert_painter = op;
+         this.addInsertInteractive(modify_kind);
       });
    }
 
-   mouseDlClick(evnt) {
+   /** @summary mousemove handler during insert new objects */
+   #mouseMove(evnt) {
+      const obj = this.#insert_painter?.getObject();
+      if (!obj)
+         return this.addInsertInteractive(-1);
+
+      const pos = d3_pointer(evnt, this.getPadSvg().node()),
+            x2 = this.svgToAxis('x', pos[0]),
+            y2 = this.svgToAxis('y', pos[1]),
+            clname = obj._typename;
+
+      if ((clname === clTLine) || (clname === clTArrow)) {
+         obj.fX2 = x2;
+         obj.fY2 = y2;
+      } else if ((clname === clTGraph) || (clname === clTCutG)) {
+         obj.fX[obj.fNpoints - 1] = x2;
+         obj.fY[obj.fNpoints - 1] = y2;
+         this.zoom_painter?.createBins();
+      } else if ((clname === clTEllipse) || (clname === clTArc)) {
+         obj.fX1 = (this.#insert_x1 + x2) / 2;
+         obj.fY1 = (this.#insert_y1 + y2) / 2;
+         obj.fR1 = Math.abs(this.#insert_x1 - x2) / 2;
+         obj.fR2 = Math.abs(this.#insert_y1 - y2) / 2;
+      } else {
+         obj.fX1 = Math.min(this.#insert_x1, x2);
+         obj.fX2 = Math.max(this.#insert_x1, x2);
+         obj.fY1 = Math.min(this.#insert_y1, y2);
+         obj.fY2 = Math.max(this.#insert_y1, y2);
+      }
+      if (obj.fInit)
+         obj.fInit = 0;
+      this.#insert_painter.redraw();
    }
 
+   /** @summary mouseup handler used in insert logic */
+   #mouseUp(/* evnt */) {
+      const obj = this.#insert_painter.getObject(),
+            clname = obj._typename;
+      if ((clname === clTPaveLabel) || (clname === clTPaveText) || (clname === clTPavesText) || (clname === clTDiamond))
+         this.addInsertInteractive(2);
+      else if ((clname === clTGraph) || (clname === clTCutG)) {
+         // editing continues and handlers not removed, add new points if previous differs
+         const np = obj.fNpoints;
+         if ((obj.fX[np - 2] !== obj.fX[np - 1]) || (obj.fY[np - 2] !== obj.fY[np - 1])) {
+            obj.fNpoints++;
+            obj.fX[np] = obj.fX[np - 1];
+            obj.fY[np] = obj.fY[np - 1];
+         }
+      } else {
+         this.addNewObject(obj);
+         this.addInsertInteractive(-1);
+      }
+   }
+
+   /** @summary mouse dblclick handler */
+   #mouseDoubleClick(/* evnt */) {
+      const obj = this.#insert_painter?.getObject();
+      if (obj)
+         this.addNewObject(obj);
+      this.addInsertInteractive(-1);
+   }
+
+   /** @summary keypress handler during insert new objects */
+   #keyPressed(evnt) {
+      const obj = this.#insert_painter?.getObject();
+      if (!obj)
+         return this.addInsertInteractive(-1);
+
+      const key = evnt.key;
+
+      let lbl, ltx = null;
+
+      if (obj._typename === clTPaveLabel)
+         lbl = obj.fLabel;
+      else {
+         ltx = (obj._typename === clTLatex) ? obj : obj.fLines?.arr[0];
+         lbl = ltx.fTitle;
+      }
+
+      const len = lbl.length,
+            has_esc = (len > 0) && (lbl[len - 1] === '>'),
+            is_enter = key === 'Enter';
+      if (has_esc)
+         lbl = lbl.slice(0, len - 1);
+
+      if (key.length === 1)
+         lbl += key;
+      else if (key === 'Backspace') {
+         if (lbl.length > 0)
+            lbl = lbl.slice(0, lbl.length - 1);
+      } else if (!is_enter)
+         return false;
+
+      // prevent propogation of keyboard events when editing
+      evnt?.stopPropagation();
+      evnt?.preventDefault();
+
+      if (has_esc && (!is_enter || (lbl.length === 0)))
+         lbl += '>';
+
+      if (ltx)
+         ltx.fTitle = lbl;
+      else
+         obj.fLabel = lbl;
+
+      this.#insert_painter.redraw();
+      if (is_enter) {
+         this.addNewObject(obj);
+         this.addInsertInteractive(-1);
+      }
+      return true;
+   }
+
+   /** @summary Start insertion of the specified class
+     * @protected */
    startInsert(clname) {
       this.insert_class = clname;
-      this.addInsertInteractive();
+      this.addInsertInteractive(0);
    }
 
    /** @summary Add pad interactive features like dragging and resize
@@ -1306,6 +1437,9 @@ class TPadPainter extends ObjectPainter {
          },
          redraw: () => this.interactiveRedraw('pad', 'padpos')
       });
+
+      if (cleanup)
+         this.addInsertInteractive(-1);
    }
 
    /** @summary Disable pad drawing
