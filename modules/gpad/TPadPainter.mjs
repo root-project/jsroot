@@ -1238,9 +1238,11 @@ class TPadPainter extends ObjectPainter {
       } else if (clname === clTPad) {
          obj.fName = `pad${internals.id_counter++}`;
          obj.fTitle = 'subpad';
-         obj.fAbsXlowNDC = this.#pad.fAbsXlowNDC + x1 * this.#pad.fAbsWNDC;
-         obj.fAbsYlowNDC = this.#pad.fAbsYlowNDC + y1 * this.#pad.fAbsHNDC;
-         obj.fAbsWNDC = obj.fAbsHNDC = 0;
+         obj.fXlowNDC = x1;
+         obj.fYlowNDC = y1;
+         obj.fAbsXlowNDC = this.#pad.fAbsXlowNDC + obj.fXlowNDC * this.#pad.fAbsWNDC;
+         obj.fAbsYlowNDC = this.#pad.fAbsYlowNDC + obj.fYlowNDC * this.#pad.fAbsHNDC;
+         obj.fAbsWNDC = obj.fAbsHNDC = obj.fWNDC = obj.fHNDC = 0;
          obj.fFillColor = this.#pad.fFillColor === 17 ? 48 : 17;
          obj.fFillStyle = 1001;
          obj.fX1 = 0;
@@ -1315,10 +1317,14 @@ class TPadPainter extends ObjectPainter {
             y2 = this.svgToAxis('y', pos[1] - this.#pad_y, use_ndc);
 
       if (clname === clTPad) {
-         obj.fAbsXlowNDC = this.#pad.fAbsXlowNDC + Math.min(this.#insert_x1, x2) * this.#pad.fAbsWNDC;
-         obj.fAbsYlowNDC = this.#pad.fAbsYlowNDC + Math.min(this.#insert_y1, y2) * this.#pad.fAbsHNDC;
-         obj.fAbsWNDC = Math.abs(x2 - this.#insert_x1) * this.#pad.fAbsWNDC;
-         obj.fAbsHNDC = Math.abs(y2 - this.#insert_y1) * this.#pad.fAbsHNDC;
+         obj.fXlowNDC = Math.min(this.#insert_x1, x2);
+         obj.fYlowNDC = Math.min(this.#insert_y1, y2);
+         obj.fWNDC = Math.abs(x2 - this.#insert_x1);
+         obj.fHNDC = Math.abs(y2 - this.#insert_y1);
+         obj.fAbsXlowNDC = this.#pad.fAbsXlowNDC + obj.fXlowNDC * this.#pad.fAbsWNDC;
+         obj.fAbsYlowNDC = this.#pad.fAbsYlowNDC + obj.fYlowNDC * this.#pad.fAbsHNDC;
+         obj.fAbsWNDC = obj.fWNDC * this.#pad.fAbsWNDC;
+         obj.fAbsHNDC = obj.fHNDC * this.#pad.fAbsHNDC;
          this.#insert_painter.interactiveRedraw('pad', 'padpos');
          return true;
       }
