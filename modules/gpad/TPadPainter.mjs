@@ -269,6 +269,7 @@ class TPadPainter extends ObjectPainter {
    #fast_drawing; // fast drawing flag
    #resize_tmout; // timeout handle for resize
    #start_draw_tm;  // time when start drawing primitives
+   #insert_class;   // class configured via insert command
    #insert_painter; // painter during insert object interactive handler
    #keys_handler;  // keys handler function when insert edit mode is required
    #insert_x1; // start point for insert
@@ -845,7 +846,7 @@ class TPadPainter extends ObjectPainter {
 
          if (!is_batch) {
             frect.style('pointer-events', 'visibleFill')
-                 .on('dblclick', evnt => this.enlargePad(evnt, true))
+                 .on('dblclick', evnt => this.#mouseDoubleClick(evnt))
                  .on('click', () => this.selectObjectPainter())
                  .on('mouseenter', () => this.showObjectStatus())
                  .on('contextmenu', settings.ContextMenu ? evnt => this.padContextMenu(evnt) : null);
@@ -1068,7 +1069,7 @@ class TPadPainter extends ObjectPainter {
 
          if (!is_batch) {
             svg_border.style('pointer-events', 'visibleFill') // get events also for not visible rect
-                      .on('dblclick', evnt => this.enlargePad(evnt, true))
+                      .on('dblclick', evnt => this.#mouseDoubleClick(evnt))
                       .on('click', () => this.selectObjectPainter())
                       .on('mouseenter', () => this.showObjectStatus())
                       .on('contextmenu', settings.ContextMenu ? evnt => this.padContextMenu(evnt) : null);
@@ -1164,11 +1165,12 @@ class TPadPainter extends ObjectPainter {
       svg.on('mousedown', kind === 0 ? evnt => this.#mouseDown(evnt) : null);
       svg.on('mousemove', kind === 1 ? evnt => this.#mouseMove(evnt) : null);
       svg.on('mouseup', kind === 1 ? evnt => this.#mouseUp(evnt) : null);
-      svg.on('dblclick', kind === 1 ? evnt => this.#mouseDoubleClick(evnt) : null);
+      svg.on('dblclick', kind === 1 ? evnt => this.#mouseDoubleClick(evnt, true) : null);
 
       if ((kind === 2) && !this.#keys_handler) {
          this.#keys_handler = evnt => this.#keyPressed(evnt);
          window.addEventListener('keydown', this.#keys_handler, false);
+         this.#insert_x1 = this.#insert_y1 = -111; // special flag that text editing is active
       }
 
       if (kind < 0) {
@@ -1202,10 +1204,13 @@ class TPadPainter extends ObjectPainter {
 
    /** @summary mousedown handler for insert new objects */
    #mouseDown(evnt) {
-      const clname = this.insert_class;
-      delete this.insert_class;
+      const clname = this.#insert_class;
+      this.#insert_class = undefined;
       if (!clname)
-         return;
+         return false;
+
+      evnt.preventDefault();
+      evnt.stopPropagation();
 
       const pos = d3_pointer(evnt, this.getPadSvg().node()),
             x1 = this.svgToAxis('x', pos[0]),
@@ -1275,15 +1280,20 @@ class TPadPainter extends ObjectPainter {
          this.#insert_painter = painter;
          this.addInsertInteractive(modify_kind);
       });
+
+      return true;
    }
 
    /** @summary mousemove handler during insert new objects */
    #mouseMove(evnt) {
-      const obj = this.#insert_painter?.getObject();
-      if (!obj)
-         return this.addInsertInteractive(-1);
+      if (!this.#insert_painter)
+         return false;
 
-      const pos = d3_pointer(evnt, this.getPadSvg().node()),
+      evnt.preventDefault();
+      evnt.stopPropagation();
+
+      const obj = this.#insert_painter.getObject(),
+            pos = d3_pointer(evnt, this.getPadSvg().node()),
             x2 = this.svgToAxis('x', pos[0]),
             y2 = this.svgToAxis('y', pos[1]),
             clname = obj._typename;
@@ -1309,10 +1319,17 @@ class TPadPainter extends ObjectPainter {
       if (obj.fInit)
          obj.fInit = 0;
       this.#insert_painter.redraw();
+      return true;
    }
 
    /** @summary mouseup handler used in insert logic */
-   #mouseUp(/* evnt */) {
+   #mouseUp(evnt) {
+      if (!this.#insert_painter)
+         return false;
+
+      evnt.preventDefault();
+      evnt.stopPropagation();
+
       const obj = this.#insert_painter.getObject(),
             clname = obj._typename;
       if ((clname === clTPaveLabel) || (clname === clTPaveText) || (clname === clTPavesText) || (clname === clTDiamond))
@@ -1329,30 +1346,43 @@ class TPadPainter extends ObjectPainter {
          this.addNewObject(obj);
          this.addInsertInteractive(-1);
       }
+      return true;
    }
 
    /** @summary mouse dblclick handler */
-   #mouseDoubleClick(/* evnt */) {
-      const obj = this.#insert_painter?.getObject();
-      if (obj) {
-         const clname = obj._typename;
+   #mouseDoubleClick(evnt, doing_insert) {
+      if (this.#insert_painter) {
+         evnt.preventDefault();
+         evnt.stopPropagation();
+         const obj = this.#insert_painter.getObject(),
+               clname = obj._typename;
          if ((clname === clTGraph) || (clname === clTCutG)) {
             this.#insert_painter.getOptions().not_interactive = false;
             this.#insert_painter.addInteractive();
          }
-
          this.addNewObject(obj);
+         this.addInsertInteractive(-1);
+         return true;
       }
-      this.addInsertInteractive(-1);
+      if (doing_insert)
+         return false;
+      this.enlargePad(evnt, true);
+      return true;
    }
 
    /** @summary keypress handler during insert new objects */
    #keyPressed(evnt) {
-      const obj = this.#insert_painter?.getObject();
-      if (!obj)
-         return this.addInsertInteractive(-1);
+      if (!this.#insert_painter || !evnt)
+         return false;
 
-      const key = evnt.key;
+      if ((this.#insert_x1 !== this.#insert_y1) || (this.#insert_x1 !== -111))
+         return false;
+
+      evnt.preventDefault();
+      evnt.stopPropagation();
+
+      const obj = this.#insert_painter.getObject(),
+            key = evnt.key;
 
       let lbl, ltx = null;
 
@@ -1377,10 +1407,6 @@ class TPadPainter extends ObjectPainter {
       } else if (!is_enter)
          return false;
 
-      // prevent propogation of keyboard events when editing
-      evnt?.stopPropagation();
-      evnt?.preventDefault();
-
       if (has_esc && (!is_enter || (lbl.length === 0)))
          lbl += '>';
 
@@ -1400,8 +1426,25 @@ class TPadPainter extends ObjectPainter {
    /** @summary Start insertion of the specified class
      * @protected */
    startInsert(clname) {
-      this.insert_class = clname;
+      this.#insert_class = clname;
       this.addInsertInteractive(0);
+   }
+
+   /** @summary Handle insert event which can be catched by frame painter
+     * @protected */
+   handleInsertEvent(evnt, kind) {
+      if (kind === 'mousedown') {
+         if (this.#insert_class)
+            return this.#mouseDown(evnt);
+         return Boolean(this.#insert_painter);
+      } else if (kind === 'mousemove')
+         return this.#mouseMove(evnt);
+      else if (kind === 'mouseup')
+         return this.#mouseUp(evnt);
+      else if (kind === 'dblclick')
+         return this.#mouseDoubleClick(evnt, true);
+
+      return false;
    }
 
    /** @summary Add pad interactive features like dragging and resize

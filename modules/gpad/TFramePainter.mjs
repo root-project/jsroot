@@ -1116,10 +1116,14 @@ class FrameInteractive extends TooltipHandler {
       if ((this.zoom_kind > 100) || (this.zoom_kind === 22))
          return;
 
+      if (this.getPadPainter()?.handleInsertEvent(evnt, 'mousedown'))
+         return;
+
       const frame = this.getFrameSvg(),
             pos = d3_pointer(evnt, frame.node()),
             pos0 = d3_pointer(evnt, this.getCanvSvg().node()),
             clname = this.insert_class;
+
 
       // insert mode always cleared by first click
       delete this.insert_class;
@@ -1314,6 +1318,9 @@ class FrameInteractive extends TooltipHandler {
 
    /** @summary Process mouse rect zooming */
    moveRectSel(evnt) {
+      if (this.getPadPainter()?.handleInsertEvent(evnt, 'mousemove'))
+         return;
+
       if ((this.zoom_kind === 0) || (this.zoom_kind > 100))
          return;
 
@@ -1398,6 +1405,9 @@ class FrameInteractive extends TooltipHandler {
 
    /** @summary Finish mouse rect zooming */
    endRectSel(evnt) {
+      if (this.getPadPainter()?.handleInsertEvent(evnt, 'mouseup'))
+         return;
+
       if ((this.zoom_kind === 0) || (this.zoom_kind > 100))
          return;
 
@@ -1513,6 +1523,9 @@ class FrameInteractive extends TooltipHandler {
 
    /** @summary Handle mouse double click on frame */
    mouseDoubleClick(evnt) {
+      if (this.getPadPainter()?.handleInsertEvent(evnt, 'dblclick'))
+         return;
+
       evnt.preventDefault();
       const m = d3_pointer(evnt, this.getFrameSvg().node()),
             fw = this.getFrameWidth(), fh = this.getFrameHeight(),

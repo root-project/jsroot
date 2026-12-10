@@ -1763,6 +1763,10 @@ class RPadPainter extends RObjectPainter {
       }
    }
 
+   /** @summary Handling insert events - not implemented
+     * @protected */
+   handleInsertEvent() { return false; }
+
    /** @summary Show pad buttons
      * @private */
    showPadButtons() {
