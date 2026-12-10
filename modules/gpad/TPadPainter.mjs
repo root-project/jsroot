@@ -1,8 +1,10 @@
 import { gStyle, settings, constants, browser, source_dir, version_id, version, internals, BIT,
          create, toJSON, isBatchMode, loadModules, loadScript, injectCode, isPromise, getPromise, postponePromise,
          isObject, isFunc, isStr, clTObjArray, clTColor, clTPad, clTFrame, clTStyle, clTLegend,
-         clTHStack, clTMultiGraph, clTLegendEntry, nsSVG, kTitle, clTList, urlClassPrefix } from '../core.mjs';
-import { select as d3_select, rgb as d3_rgb } from '../d3.mjs';
+         clTHStack, clTMultiGraph, clTLegendEntry, nsSVG, kTitle, clTList, urlClassPrefix,
+         clTEllipse, clTArc, clTLine, clTArrow, clTBox, clTMarker, clTLatex,
+         clTPave, clTPaveLabel, clTPaveText, clTPavesText, clTDiamond, clTGraph, clTCutG } from '../core.mjs';
+import { select as d3_select, pointer as d3_pointer, rgb as d3_rgb } from '../d3.mjs';
 import { ColorPalette, adoptRootColors, getColorPalette, getGrayColors, extendRootColors,
          getRGBfromTColor, decodeWebCanvasColors } from '../base/colors.mjs';
 import { prSVG, prJSON, prHTML, getElementRect, getAbsPosInCanvas, DrawOptions, compressSVG, makeTranslate,
@@ -1150,6 +1152,119 @@ class TPadPainter extends ObjectPainter {
       }
    }
 
+   /** @summary Add handlers to process insert new object
+     * @private */
+   addInsertInteractive(kind = 0, painter = undefined) {
+      const svg = this.getPadSvg();
+
+      svg.on('mousedown', kind === 0 ? evnt => this.#mouseDown(evnt) : null);
+      // svg.on('dblclick', evnt => this.mouseDlClick(evnt));
+
+      this.edit_painter = kind > 0 ? painter : undefined;
+   }
+
+   /** @summary Converts pad SVG x or y coordinates into axis values.
+     * @protected */
+   svgToAxis(axis, coord, ndc) {
+      let value = (axis === 'y') ? (1 - coord / this.getPadHeight()) : coord / this.getPadWidth();
+      if (!ndc && this.#pad) {
+         if (axis === 'y') {
+            value = this.#pad.fY1 + value * (this.#pad.fY2 - this.#pad.fY1);
+            if (this.#pad.fLogy)
+               value = Math.pow(10, value);
+         } else {
+            value = this.#pad.fX1 + value * (this.#pad.fX2 - this.#pad.fX1);
+            if (this.#pad.fLogx)
+               value = Math.pow(10, value);
+         }
+      }
+      return value;
+   }
+
+   /** @summary mousedown handler */
+   #mouseDown(evnt) {
+      const clname = this.insert_class;
+      delete this.insert_class;
+      if (!clname)
+         return;
+
+      const pos = d3_pointer(evnt, this.getPadSvg().node()),
+            x1 = this.svgToAxis('x', pos[0]),
+            y1 = this.svgToAxis('y', pos[1]),
+            obj = create(clname);
+
+      let modify_kind = 1;
+
+      if (clname === clTLatex) {
+         obj.fTitle = '>';
+         obj.fX = x1;
+         obj.fY = y1;
+         obj.fTextSize = 0.05;
+         obj.fTextFont = 62;
+         this.zoom_kind = 0;
+         modify_kind = 2; // start edit
+      } else if (clname === clTMarker) {
+         obj.fX = x1;
+         obj.fY = y1;
+         obj.fMarkerSize = 3;
+         obj.fMarkerStyle = 34;
+         modify_kind = -1; // immediately clear handlers
+      } else {
+         if ((clname === clTPave) || (clname === clTPaveLabel) || (clname === clTPaveText) || (clname === clTPavesText) || (clname === clTDiamond)) {
+            obj.fInit = 0;
+            obj.fOption = 'br';
+            obj.fBorderSize = 4;
+            obj.fFillColor = 0;
+            obj.fFillStyle = 1001;
+            obj.fX1 = obj.fX2 = x1;
+            obj.fY1 = obj.fY2 = y1;
+            if (isFunc(obj.AddText))
+               obj.AddText('>');
+            else if (obj.fLabel === '')
+               obj.fLabel = '>';
+         } else if ((clname === clTEllipse) || (clname === clTArc)) {
+            obj.fX1 = x1;
+            obj.fY1 = y1;
+            obj.fFillColor = 11;
+            obj.fFillStyle = 1001;
+            if (clname === clTArc) {
+               obj.fPhimin = 45;
+               obj.fPhimax = 270;
+               obj.SetBit(BIT(9), true); // kNoEdges
+            }
+         } else if ((clname === clTGraph) || (clname === clTCutG)) {
+            obj.fName = `gr${internals.id_counter++}`;
+            obj.fTitle = 'TGraph object';
+            obj.fNpoints = 2;
+            obj.fX[0] = obj.fX[1] = x1;
+            obj.fY[0] = obj.fY[1] = y1;
+         } else {
+            if (clname === clTBox) {
+               obj.fFillColor = 11;
+               obj.fFillStyle = 1001;
+            }
+            obj.fX1 = obj.fX2 = x1;
+            obj.fY1 = obj.fY2 = y1;
+         }
+         this.edit_x1 = x1;
+         this.edit_y1 = y1;
+      }
+      this.drawObject(this, obj, '').then(op => {
+         // mark painter as manually created
+         // in TWebCanvas removed by next update - so object must be send to server
+         op.$manual_created = true;
+         this.addInsertInteractive(modify_kind, op);
+      });
+   }
+
+   mouseDlClick(evnt) {
+   }
+
+   startInsert(clname) {
+      this.insert_class = clname;
+      this.addInsertInteractive();
+   }
+
    /** @summary Add pad interactive features like dragging and resize
      * @private */
    addPadInteractive(cleanup = false) {
@@ -1595,8 +1710,15 @@ class TPadPainter extends ObjectPainter {
                this.divide(Number.parseInt(arr[0]), Number.parseInt(arr[1]));
          };
 
-         if (isFunc(this.drawObject))
+         if (isFunc(this.drawObject)) {
+            menu.sub('Insert');
+            [clTLatex, clTLine, clTArrow, clTBox, clTMarker, clTEllipse, clTArc, clTPave, clTPaveLabel, clTPaveText,
+             clTPavesText, clTDiamond, clTGraph, clTCutG]
+              .forEach(name => menu.add(name, name, arg => this.startInsert(arg)));
+            menu.separator();
             menu.add('Build legend', () => this.buildLegend());
+            menu.endsub();
+         }
 
          menu.sub('Divide', () => menu.input('Input divide arg', '2x2').then(do_divide), 'Divide on sub-pads');
          ['1x2', '2x1', '2x2', '2x3', '3x2', '3x3', '4x4', 'reset'].forEach(item => menu.add(item, item, do_divide));

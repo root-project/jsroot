@@ -585,23 +585,14 @@ class ObjectPainter extends BasePainter {
       if (use_frame)
          return this.getFramePainter()?.revertAxis(axis, coord) ?? 0;
 
-      const pp = this.getPadPainter(),
-            pad = (ndc || !pp) ? null : pp.getRootPad(true);
-      let value = !pp ? 0 : ((axis === 'y') ? (1 - coord / pp.getPadHeight()) : coord / pp.getPadWidth());
+      const pp = this.getPadPainter();
+      if (!pp)
+         return 0;
 
-      if (pad) {
-         if (axis === 'y') {
-            value = pad.fY1 + value * (pad.fY2 - pad.fY1);
-            if (pad.fLogy)
-               value = Math.pow(10, value);
-         } else {
-            value = pad.fX1 + value * (pad.fX2 - pad.fX1);
-            if (pad.fLogx)
-               value = Math.pow(10, value);
-         }
-      }
+      if (ndc)
+         return (axis === 'y') ? (1 - coord / pp.getPadHeight()) : coord / pp.getPadWidth();
 
-      return value;
+      return pp.svgToAxis(axis, coord, ndc);
    }
 
    /** @summary Returns frame painter for current pad
