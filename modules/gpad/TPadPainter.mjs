@@ -1212,10 +1212,11 @@ class TPadPainter extends ObjectPainter {
       evnt.preventDefault();
       evnt.stopPropagation();
 
-      const pos = d3_pointer(evnt, this.getPadSvg().node()),
+      // there is problem to detect mouse position for nested svgs therefore use pad position
+      const pos = d3_pointer(evnt, this.getCanvSvg().node()),
             use_ndc = clname === clTPad,
-            x1 = this.svgToAxis('x', pos[0], use_ndc),
-            y1 = this.svgToAxis('y', pos[1], use_ndc),
+            x1 = this.svgToAxis('x', pos[0] - this.#pad_x, use_ndc),
+            y1 = this.svgToAxis('y', pos[1] - this.#pad_y, use_ndc),
             obj = create(clname);
 
       let modify_kind = 1, opt = '';
@@ -1240,7 +1241,7 @@ class TPadPainter extends ObjectPainter {
          obj.fAbsXlowNDC = this.#pad.fAbsXlowNDC + x1 * this.#pad.fAbsWNDC;
          obj.fAbsYlowNDC = this.#pad.fAbsYlowNDC + y1 * this.#pad.fAbsHNDC;
          obj.fAbsWNDC = obj.fAbsHNDC = 0;
-         obj.fFillColor = this.#pad.fFillColor === 11 ? 48 : 11;
+         obj.fFillColor = this.#pad.fFillColor === 17 ? 48 : 17;
          obj.fFillStyle = 1001;
          obj.fX1 = 0;
          obj.fX2 = 1;
@@ -1308,10 +1309,10 @@ class TPadPainter extends ObjectPainter {
 
       const obj = this.#insert_painter.getObject(),
             clname = obj._typename,
-            pos = d3_pointer(evnt, this.getPadSvg().node()),
+            pos = d3_pointer(evnt, this.getCanvSvg().node()),
             use_ndc = clname === clTPad,
-            x2 = this.svgToAxis('x', pos[0], use_ndc),
-            y2 = this.svgToAxis('y', pos[1], use_ndc);
+            x2 = this.svgToAxis('x', pos[0] - this.#pad_x, use_ndc),
+            y2 = this.svgToAxis('y', pos[1] - this.#pad_y, use_ndc);
 
       if (clname === clTPad) {
          obj.fAbsXlowNDC = this.#pad.fAbsXlowNDC + Math.min(this.#insert_x1, x2) * this.#pad.fAbsWNDC;
