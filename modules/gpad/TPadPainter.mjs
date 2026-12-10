@@ -1213,8 +1213,9 @@ class TPadPainter extends ObjectPainter {
       evnt.stopPropagation();
 
       const pos = d3_pointer(evnt, this.getPadSvg().node()),
-            x1 = this.svgToAxis('x', pos[0]),
-            y1 = this.svgToAxis('y', pos[1]),
+            use_ndc = clname === clTPad,
+            x1 = this.svgToAxis('x', pos[0], use_ndc),
+            y1 = this.svgToAxis('y', pos[1], use_ndc),
             obj = create(clname);
 
       let modify_kind = 1, opt = '';
@@ -1233,6 +1234,19 @@ class TPadPainter extends ObjectPainter {
          obj.fMarkerSize = 3;
          obj.fMarkerStyle = 34;
          modify_kind = -1; // immediately clear handlers
+      } else if (clname === clTPad) {
+         obj.fName = `pad${internals.id_counter++}`;
+         obj.fTitle = 'subpad';
+         obj.fAbsXlowNDC = this.#pad.fAbsXlowNDC + x1 * this.#pad.fAbsWNDC;
+         obj.fAbsYlowNDC = this.#pad.fAbsYlowNDC + y1 * this.#pad.fAbsHNDC;
+         obj.fAbsWNDC = obj.fAbsHNDC = 0;
+         obj.fFillColor = this.#pad.fFillColor === 11 ? 48 : 11;
+         obj.fFillStyle = 1001;
+         obj.fX1 = 0;
+         obj.fX2 = 1;
+         obj.fY1 = 0;
+         obj.fY2 = 1;
+         opt = 'no_interactive';
       } else if ((clname === clTPave) || (clname === clTPaveLabel) || (clname === clTPaveText) || (clname === clTPavesText) || (clname === clTDiamond)) {
          obj.fInit = 0;
          obj.fOption = 'br';
@@ -1260,7 +1274,7 @@ class TPadPainter extends ObjectPainter {
          obj.fTitle = 'TGraph object';
          obj.fNpoints = 2;
          obj.fOption = 'lp'; // this will be provided to ROOT application
-         opt = 'lp notinteractive';
+         opt = 'lp no_interactive';
          obj.fX[0] = obj.fX[1] = x1;
          obj.fY[0] = obj.fY[1] = y1;
       } else {
@@ -1293,10 +1307,20 @@ class TPadPainter extends ObjectPainter {
       evnt.stopPropagation();
 
       const obj = this.#insert_painter.getObject(),
+            clname = obj._typename,
             pos = d3_pointer(evnt, this.getPadSvg().node()),
-            x2 = this.svgToAxis('x', pos[0]),
-            y2 = this.svgToAxis('y', pos[1]),
-            clname = obj._typename;
+            use_ndc = clname === clTPad,
+            x2 = this.svgToAxis('x', pos[0], use_ndc),
+            y2 = this.svgToAxis('y', pos[1], use_ndc);
+
+      if (clname === clTPad) {
+         obj.fAbsXlowNDC = this.#pad.fAbsXlowNDC + Math.min(this.#insert_x1, x2) * this.#pad.fAbsWNDC;
+         obj.fAbsYlowNDC = this.#pad.fAbsYlowNDC + Math.min(this.#insert_y1, y2) * this.#pad.fAbsHNDC;
+         obj.fAbsWNDC = Math.abs(x2 - this.#insert_x1) * this.#pad.fAbsWNDC;
+         obj.fAbsHNDC = Math.abs(y2 - this.#insert_y1) * this.#pad.fAbsHNDC;
+         this.#insert_painter.interactiveRedraw('pad', 'padpos');
+         return true;
+      }
 
       if ((clname === clTLine) || (clname === clTArrow)) {
          obj.fX2 = x2;
@@ -1343,6 +1367,11 @@ class TPadPainter extends ObjectPainter {
             obj.fY[np] = obj.fY[np - 1];
          }
       } else {
+         if (clname === clTPad) {
+            this.#insert_painter.getOptions().not_interactive = false;
+            this.#insert_painter.interactiveRedraw('pad', 'padpos');
+         }
+
          this.addNewObject(obj);
          this.addInsertInteractive(-1);
       }
@@ -1455,7 +1484,7 @@ class TPadPainter extends ObjectPainter {
          delete this.$userInteractive;
       }
 
-      if (this.isBatchMode() || this.isCanvas() || !this.isEditable())
+      if (this.isBatchMode() || this.isCanvas() || !this.isEditable() || this.getOptions().not_interactive)
          return;
 
       const svg_can = this.getCanvSvg(),
@@ -1897,7 +1926,7 @@ class TPadPainter extends ObjectPainter {
 
          if (isFunc(this.drawObject)) {
             menu.sub('Insert');
-            [clTLatex, clTLine, clTArrow, clTBox, clTMarker, clTEllipse, clTArc, clTPave, clTPaveLabel, clTPaveText,
+            [clTLatex, clTLine, clTArrow, clTBox, clTMarker, clTPad, clTEllipse, clTArc, clTPave, clTPaveLabel, clTPaveText,
              clTPavesText, clTDiamond, clTGraph, clTCutG]
               .forEach(name => menu.add(name, name, arg => this.startInsert(arg)));
             menu.separator();
@@ -3170,7 +3199,7 @@ class TPadPainter extends ObjectPainter {
          return;
 
       const d = new DrawOptions(opt),
-            o = this.setOptions({ GlobalColors: true, LocalColors: false, CreatePalette: 0, IgnorePalette: false, RotateFrame: false, FixFrame: false }, opt);
+            o = this.setOptions({ GlobalColors: true, LocalColors: false, CreatePalette: 0, IgnorePalette: false, RotateFrame: false, FixFrame: false, not_interactive: false }, opt);
 
       if (d.check('NOCOLORS') || d.check('NOCOL'))
          o.GlobalColors = o.LocalColors = false;
@@ -3178,6 +3207,8 @@ class TPadPainter extends ObjectPainter {
          o.GlobalColors = false;
          o.LocalColors = true;
       }
+      if (d.check('NO_INTERACTIVE'))
+         o.not_interactive = true;
       if (d.check('NOPALETTE') || d.check('NOPAL'))
          o.IgnorePalette = true;
       if (d.check('ROTATE'))
