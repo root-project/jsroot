@@ -1823,10 +1823,10 @@ class TGraphPainter extends ObjectPainter {
    /** @summary Draw TGraph
      * @private */
    static async _drawGraph(painter, opt) {
-      painter.decodeOptions(opt, true);
+      const graph = painter.getGraph();
+      painter.decodeOptions(opt || graph.fOption, true);
       painter.createBins();
       painter.createStat();
-      const graph = painter.getGraph();
       if (!settings.DragGraphs)
          graph?.SetBit(kNotEditable, true);
 
