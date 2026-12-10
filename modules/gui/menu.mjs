@@ -1769,7 +1769,7 @@ function showPainterMenu(evnt, painter, kind) {
       else if (isFunc(painter.bringToFront))
          menu.add('Bring to front', () => painter.bringToFront(true));
       if (painter.$manual_created)
-         menu.add('Delete', () => painter.removeFromPadPrimitives());
+         menu.add('Delete', () => painter.removeFromPadPrimitives(), 'Delete this primitive');
       if (kind === kToFront)
          kind = undefined;
       return painter.fillObjectExecMenu(menu, kind);

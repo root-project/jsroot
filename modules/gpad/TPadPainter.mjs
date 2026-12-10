@@ -667,7 +667,7 @@ class TPadPainter extends ObjectPainter {
          const sub = this.#painters[k];
          if (isFunc(sub.forEachPainterInPad)) {
             if (kind === 'subpads')
-               userfunc(sub)
+               userfunc(sub);
             else if (kind !== 'objects')
                sub.forEachPainterInPad(userfunc, kind);
          } else if (kind !== 'pads')
@@ -1330,6 +1330,7 @@ class TPadPainter extends ObjectPainter {
          obj.fAbsYlowNDC = this.#pad.fAbsYlowNDC + obj.fYlowNDC * this.#pad.fAbsHNDC;
          obj.fAbsWNDC = obj.fWNDC * this.#pad.fAbsWNDC;
          obj.fAbsHNDC = obj.fHNDC * this.#pad.fAbsHNDC;
+         this.#insert_painter.addPadButtons();
          this.#insert_painter.interactiveRedraw('pad', 'padpos');
          return true;
       }
@@ -1945,6 +1946,8 @@ class TPadPainter extends ObjectPainter {
             menu.add('Build legend', () => this.buildLegend());
             menu.endsub();
          }
+         if (this.$manual_created)
+            menu.add('Delete', () => this.removeFromPadPrimitives(), 'Delete this pad');
 
          menu.sub('Divide', () => menu.input('Input divide arg', '2x2').then(do_divide), 'Divide on sub-pads');
          ['1x2', '2x1', '2x2', '2x3', '3x2', '3x3', '4x4', 'reset'].forEach(item => menu.add(item, item, do_divide));
