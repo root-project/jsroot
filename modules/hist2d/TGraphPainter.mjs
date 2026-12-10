@@ -263,7 +263,7 @@ class TGraphPainter extends ObjectPainter {
       if (d.check('WIDTH_', true))
          res.graphLineWidth = d.partAsInt();
 
-      if (d.check('NOTINTERACTIVE'))
+      if (d.check('NO_INTERACTIVE'))
          res.not_interactive = true;
 
       if (d.check('NOOPT'))
