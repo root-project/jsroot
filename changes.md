@@ -1,7 +1,7 @@
 # JSROOT changelog
 
 ## Changes in dev
-1. Implement 'Insert' frame context menu to create TLine, TLatex, TPaveText and many other classes
+1. Implement 'Insert' in pad context menu to create TLine, TLatex, TPaveText, TPad and many other classes
 1. Implement frame dragging when mouse pressed longer than 1s or when 'Ctrl' keyboard button pressed
 1. Implement text editing in TPaveText and TPavesText classes
 1. Implement context menu for TEllipse, support kNoEdges flag
