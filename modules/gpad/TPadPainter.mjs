@@ -656,17 +656,19 @@ class TPadPainter extends ObjectPainter {
 
    /** @summary Call function for each painter in pad
      * @param {Function} userfunc - function to call
-     * @param {string} kind - 'all' for all objects (default), 'pads' only pads and sub-pads, 'objects' only for object in current pad
+     * @param {string} kind - 'all' for all objects (default), 'pads' pads and sub-pads, 'objects' only for object in current pad, 'subpads' only pads in current pad
      * @private */
    forEachPainterInPad(userfunc, kind) {
       if (!kind)
          kind = 'all';
-      if (kind !== 'objects')
+      if ((kind !== 'objects') && (kind !== 'subpads'))
          userfunc(this);
       for (let k = 0; k < this.#painters.length; ++k) {
          const sub = this.#painters[k];
          if (isFunc(sub.forEachPainterInPad)) {
-            if (kind !== 'objects')
+            if (kind === 'subpads')
+               userfunc(sub)
+            else if (kind !== 'objects')
                sub.forEachPainterInPad(userfunc, kind);
          } else if (kind !== 'pads')
             userfunc(sub);
@@ -1236,8 +1238,11 @@ class TPadPainter extends ObjectPainter {
          obj.fMarkerStyle = 34;
          modify_kind = -1; // immediately clear handlers
       } else if (clname === clTPad) {
-         obj.fName = `pad${internals.id_counter++}`;
+         let cnt = 0;
+         this.forEachPainterInPad(() => { cnt++; }, 'subpads');
+         obj.fName = (this.#pad_name || 'pad') + `_${cnt + 1}`;
          obj.fTitle = 'subpad';
+         obj.fNumber = cnt + 1;
          obj.fXlowNDC = x1;
          obj.fYlowNDC = y1;
          obj.fAbsXlowNDC = this.#pad.fAbsXlowNDC + obj.fXlowNDC * this.#pad.fAbsWNDC;
