@@ -329,14 +329,11 @@ class TGraphPainter extends ObjectPainter {
       this.#cutg_lastsame = this.#cutg && (graph.fNpoints > 3) &&
                             (graph.fX[0] === graph.fX[graph.fNpoints - 1]) && (graph.fY[0] === graph.fY[graph.fNpoints - 1]);
 
-      if (!res.Axis) {
-         // check if axis should be drawn
-         // either graph drawn directly or
-         // graph is first object in list of primitives
-         const pad = this.getPadPainter()?.getRootPad(true);
-         if (!pad || (pad?.fPrimitives?.arr[0] === this.getObject()))
-            res.Axis = ' ';
-      }
+      //if (!res.Axis && !graph.fOption) {
+      //   const pad = this.getPadPainter()?.getRootPad(true);
+      //   if (!pad || (pad?.fPrimitives?.arr[0] === this.getObject()))
+      //      res.Axis = ' ';
+      //}
 
       res.Axis += hopt;
 
@@ -1824,14 +1821,13 @@ class TGraphPainter extends ObjectPainter {
      * @private */
    static async _drawGraph(painter, opt) {
       const graph = painter.getGraph();
-      painter.decodeOptions(opt || graph.fOption, true);
+      painter.decodeOptions(opt || graph.fOption || '', true);
       painter.createBins();
       painter.createStat();
       if (!settings.DragGraphs)
          graph?.SetBit(kNotEditable, true);
 
       let promise = Promise.resolve();
-
       if ((!painter.getMainPainter() || painter.options.second_x || painter.options.second_y) && painter.options.Axis) {
          promise = painter.drawAxisHisto().then(hist_painter => {
             hist_painter?.setSecondaryId(painter, 'hist');
