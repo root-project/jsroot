@@ -1212,7 +1212,7 @@ class TPadPainter extends ObjectPainter {
             y1 = this.svgToAxis('y', pos[1]),
             obj = create(clname);
 
-      let modify_kind = 1;
+      let modify_kind = 1, opt = '';
 
       if (clname === clTLatex) {
          obj.fTitle = '>';
@@ -1254,7 +1254,8 @@ class TPadPainter extends ObjectPainter {
          obj.fName = `gr${internals.id_counter++}`;
          obj.fTitle = 'TGraph object';
          obj.fNpoints = 2;
-         obj.fOption = 'L';
+         obj.fOption = 'lp'; // this will be provided to ROOT application
+         opt = 'lp notinteractive';
          obj.fX[0] = obj.fX[1] = x1;
          obj.fY[0] = obj.fY[1] = y1;
       } else {
@@ -1267,11 +1268,11 @@ class TPadPainter extends ObjectPainter {
       }
       this.#insert_x1 = x1;
       this.#insert_y1 = y1;
-      this.drawObject(this, obj, '').then(op => {
+      this.drawObject(this, obj, opt).then(painter => {
          // mark painter as manually created
          // in TWebCanvas removed by next update - so object must be send to server
-         op.$manual_created = true;
-         this.#insert_painter = op;
+         painter.$manual_created = true;
+         this.#insert_painter = painter;
          this.addInsertInteractive(modify_kind);
       });
    }
@@ -1293,7 +1294,7 @@ class TPadPainter extends ObjectPainter {
       } else if ((clname === clTGraph) || (clname === clTCutG)) {
          obj.fX[obj.fNpoints - 1] = x2;
          obj.fY[obj.fNpoints - 1] = y2;
-         this.zoom_painter?.createBins();
+         this.#insert_painter.createBins();
       } else if ((clname === clTEllipse) || (clname === clTArc)) {
          obj.fX1 = (this.#insert_x1 + x2) / 2;
          obj.fY1 = (this.#insert_y1 + y2) / 2;
@@ -1333,8 +1334,15 @@ class TPadPainter extends ObjectPainter {
    /** @summary mouse dblclick handler */
    #mouseDoubleClick(/* evnt */) {
       const obj = this.#insert_painter?.getObject();
-      if (obj)
+      if (obj) {
+         const clname = obj._typename;
+         if ((clname === clTGraph) || (clname === clTCutG)) {
+            this.#insert_painter.getOptions().not_interactive = false;
+            this.#insert_painter.addInteractive();
+         }
+
          this.addNewObject(obj);
+      }
       this.addInsertInteractive(-1);
    }
 

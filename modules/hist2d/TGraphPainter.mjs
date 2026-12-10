@@ -218,7 +218,7 @@ class TGraphPainter extends ObjectPainter {
 
       const res = this.setOptions({
          Axis: '', NoOpt: 0, PadStats: false, PadPalette: false, original: opt,
-         second_x: false, second_y: false, individual_styles: false
+         second_x: false, second_y: false, individual_styles: false, not_interactive: false,
       });
 
       let blocks_gme = [];
@@ -262,6 +262,9 @@ class TGraphPainter extends ObjectPainter {
 
       if (d.check('WIDTH_', true))
          res.graphLineWidth = d.partAsInt();
+
+      if (d.check('NOTINTERACTIVE'))
+         res.not_interactive = true;
 
       if (d.check('NOOPT'))
          res.NoOpt = 1;
@@ -632,6 +635,7 @@ class TGraphPainter extends ObjectPainter {
                return (1 - v / this.ph) * (this.pad.fY2 - this.pad.fY1) + this.pad.fY1;
             return v;
          },
+         axisAsText(name, v) { return v.toFixed(2); },
          getGrFuncs() { return this; }
       };
 
@@ -1142,6 +1146,13 @@ class TGraphPainter extends ObjectPainter {
          extract_gme_errors(0); // ensure that first block kept at the end
       }
 
+      if (!o.not_interactive)
+         this.addInteractive();
+   }
+
+   /** @summary Assign interactive handlers
+    * @protected */
+   addInteractive() {
       if (!this.isBatchMode()) {
          addMoveHandler(this, this.testEditable());
          assignContextMenu(this, kNoReorder);
@@ -1538,7 +1549,9 @@ class TGraphPainter extends ObjectPainter {
 
    /** @summary Complete moving */
    moveEnd(not_changed, evnt) {
-      const graph = this.getGraph(), last = graph?.fNpoints - 1;
+      const graph = this.getGraph(),
+            last = graph?.fNpoints - 1,
+            fp = not_changed ? this.getFramePainter() : null;
       let exec = '';
 
       const changeBin = bin => {
@@ -1567,9 +1580,8 @@ class TGraphPainter extends ObjectPainter {
             else
                this.drawGraph();
          }
-      } else if (not_changed) {
-         const fp = this.getFramePainter(),
-               m = d3_pointers(evnt, fp.getFrameSvg().node()),
+      } else if (not_changed && fp) {
+         const m = d3_pointers(evnt, fp.getFrameSvg().node()),
                fw = fp.getFrameWidth(), fh = fp.getFrameHeight(),
                valid_x = (m[0][0] >= 0) && (m[0][0] <= fw),
                valid_y = (m[0][1] >= 0) && (m[0][1] <= fh);
