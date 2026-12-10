@@ -1584,7 +1584,7 @@ function create(typename, target) {
                        fGridx: gStyle.fPadGridX, fGridy: gStyle.fPadGridY,
                        fAbsCoord: false, fEditable: true, fFixedAspectRatio: false,
                        fPrimitives: create(clTList), fExecs: null,
-                       fName: 'pad', fTitle: 'canvas' });
+                       fName: 'pad', fTitle: 'canvas', fNumPaletteColor: 0, fNextPaletteColor: 0 });
          break;
       case clTAttCanvas:
          extend(obj, { fXBetween: 2, fYBetween: 2, fTitleFromTop: 1.2,
@@ -1593,7 +1593,7 @@ function create(typename, target) {
       case clTCanvas:
          create(clTPad, obj);
          extend(obj, { fFillColor: gStyle.fCanvasColor, fFillStyle: 1001,
-                       fNumPaletteColor: 0, fNextPaletteColor: 0, fDISPLAY: '$DISPLAY',
+                       fDISPLAY: '$DISPLAY',
                        fDoubleBuffer: 0, fRetained: true, fXsizeUser: 0,
                        fYsizeUser: 0, fXsizeReal: 20, fYsizeReal: 10,
                        fWindowTopX: 0, fWindowTopY: 0, fWindowWidth: 0, fWindowHeight: 0,
