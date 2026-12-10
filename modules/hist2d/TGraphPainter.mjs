@@ -332,11 +332,12 @@ class TGraphPainter extends ObjectPainter {
       this.#cutg_lastsame = this.#cutg && (graph.fNpoints > 3) &&
                             (graph.fX[0] === graph.fX[graph.fNpoints - 1]) && (graph.fY[0] === graph.fY[graph.fNpoints - 1]);
 
-      //if (!res.Axis && !graph.fOption) {
-      //   const pad = this.getPadPainter()?.getRootPad(true);
-      //   if (!pad || (pad?.fPrimitives?.arr[0] === this.getObject()))
-      //      res.Axis = ' ';
-      //}
+      // !!! old workaround to enable exis drawing, may be needed again !!!
+      // if (!res.Axis && !graph.fOption) {
+      //    const pad = this.getPadPainter()?.getRootPad(true);
+      //    if (!pad || (pad?.fPrimitives?.arr[0] === this.getObject()))
+      //       res.Axis = ' ';
+      // }
 
       res.Axis += hopt;
 
