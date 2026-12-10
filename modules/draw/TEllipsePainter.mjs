@@ -73,7 +73,10 @@ class TEllipsePainter extends ObjectPainter {
       this.createAttLine({ attr: ellipse });
       this.createAttFill({ attr: ellipse });
 
-      const g = this.createG(), funcs = this.getAxisToSvgFunc(), x = funcs.x(ellipse.fX1), y = funcs.y(ellipse.fY1),
+      const g = this.createG(),
+            funcs = this.getAxisToSvgFunc(),
+            x = funcs.x(ellipse.fX1),
+            y = funcs.y(ellipse.fY1),
             rx = is_crown && (ellipse.fR1 <= 0) ? (funcs.x(ellipse.fX1 + ellipse.fR2) - x)
                                                 : (funcs.x(ellipse.fX1 + ellipse.fR1) - x),
             ry = y - funcs.y(ellipse.fY1 + ellipse.fR2),
@@ -86,7 +89,8 @@ class TEllipsePainter extends ObjectPainter {
 
       if (is_crown && (ellipse.fR1 > 0)) {
          const ratio = ellipse.fYXRatio ?? 1, rx1 = rx, ry2 = ratio * ry,
-               ry1 = ratio * (y - funcs.y(ellipse.fY1 + ellipse.fR1)), rx2 = funcs.x(ellipse.fX1 + ellipse.fR2) - x;
+               ry1 = ratio * (y - funcs.y(ellipse.fY1 + ellipse.fR1)),
+               rx2 = funcs.x(ellipse.fX1 + ellipse.fR2) - x;
 
          if (closed_ellipse) {
             path = `M${-rx1},0A${rx1},${ry1},0,1,0,${rx1},0A${rx1},${ry1},0,1,0,${-rx1},0` +
