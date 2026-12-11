@@ -2967,9 +2967,10 @@ class TPadPainter extends ObjectPainter {
                 '<body>\n' +
                 '  <div id="drawing" class="main-draw-box"></div>\n' +
                 '  <script type="module">\n' +
-                '    import { parse, draw } from "jsroot";\n' +
+                '    import { parse, draw, registerForResize } from "jsroot";\n' +
                 `    const obj = parse(${json});\n` +
                 '    draw("drawing", obj);\n' +
+                '    registerForResize("drawing");\n' +
                 '  </' + 'script>\n' + // avoid problems with batch production
                 '</body>\n' +
                 '</html>\n';
