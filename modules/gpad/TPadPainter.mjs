@@ -3235,12 +3235,15 @@ class TPadPainter extends ObjectPainter {
    /** @summary Decode pad draw options
      * @private */
    decodeOptions(opt) {
-      const pad = this.getObject();
+      const pad = this.getObject(),
+            not_interactive = opt === 'no_interactive';
       if (!pad)
          return;
+      if (not_interactive)
+         opt = '';
 
       const d = new DrawOptions(opt),
-            o = this.setOptions({ GlobalColors: true, LocalColors: false, CreatePalette: 0, IgnorePalette: false, RotateFrame: false, FixFrame: false, not_interactive: false }, opt);
+            o = this.setOptions({ GlobalColors: true, LocalColors: false, CreatePalette: 0, IgnorePalette: false, RotateFrame: false, FixFrame: false, not_interactive }, opt);
 
       if (d.check('NOCOLORS') || d.check('NOCOL'))
          o.GlobalColors = o.LocalColors = false;
@@ -3248,8 +3251,6 @@ class TPadPainter extends ObjectPainter {
          o.GlobalColors = false;
          o.LocalColors = true;
       }
-      if (d.check('NO_INTERACTIVE'))
-         o.not_interactive = true;
       if (d.check('NOPALETTE') || d.check('NOPAL'))
          o.IgnorePalette = true;
       if (d.check('ROTATE'))
