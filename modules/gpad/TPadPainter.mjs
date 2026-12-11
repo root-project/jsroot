@@ -1308,6 +1308,8 @@ class TPadPainter extends ObjectPainter {
          painter.$manual_created = true;
          this.#insert_painter = painter;
          this.addInsertInteractive(modify_kind);
+         if (modify_kind < 0)
+            this.addNewObject(obj);
       });
 
       return true;
