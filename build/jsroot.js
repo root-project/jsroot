@@ -14,7 +14,7 @@ const version_id = 'dev',
 
 /** @summary version date
   * @desc Release date in format day/month/year like '14/04/2022' */
-version_date = '10/12/2026',
+version_date = '11/12/2026',
 
 /** @summary version id and date
   * @desc Produced by concatenation of {@link version_id} and {@link version_date}
@@ -91744,16 +91744,23 @@ class TPadPainter extends ObjectPainter {
 
    /** @summary Call function for each painter in pad
      * @param {Function} userfunc - function to call
-     * @param {string} kind - 'all' for all objects (default), 'pads' pads and sub-pads, 'objects' only for object in current pad, 'subpads' only pads in current pad
+     * @param {'all'|'pads'|'objects'|'subpads'|'primitives'} [kind='all'] - filter for which painters to include:
+     *   - `'all'`: all objects (default)
+     *   - `'pads'`: pads and sub-pads
+     *   - `'objects'`: only objects in current pad
+     *   - `'subpads'`: only pads in current pad
+     *   - `'primitives'`: all painters in the current pad
      * @private */
    forEachPainterInPad(userfunc, kind) {
       if (!kind)
          kind = 'all';
-      if ((kind !== 'objects') && (kind !== 'subpads'))
+      if ((kind !== 'objects') && (kind !== 'subpads') && (kind !== 'primitives'))
          userfunc(this);
       for (let k = 0; k < this.#painters.length; ++k) {
          const sub = this.#painters[k];
-         if (isFunc(sub.forEachPainterInPad)) {
+         if (kind === 'primitives')
+            userfunc(sub);
+         else if (isFunc(sub.forEachPainterInPad)) {
             if (kind === 'subpads')
                userfunc(sub);
             else if (kind !== 'objects')
@@ -92370,7 +92377,7 @@ class TPadPainter extends ObjectPainter {
          obj.fTitle = 'TGraph object';
          obj.fNpoints = 2;
          obj.fOption = 'lp'; // this will be provided to ROOT application
-         opt = 'lp no_interactive';
+         opt = 'no_interactive';
          obj.fX[0] = obj.fX[1] = x1;
          obj.fY[0] = obj.fY[1] = y1;
       } else {
@@ -92389,6 +92396,8 @@ class TPadPainter extends ObjectPainter {
          painter.$manual_created = true;
          this.#insert_painter = painter;
          this.addInsertInteractive(modify_kind);
+         if (modify_kind < 0)
+            this.addNewObject(obj);
       });
 
       return true;
@@ -92485,8 +92494,27 @@ class TPadPainter extends ObjectPainter {
          evnt.preventDefault();
          evnt.stopPropagation();
          const obj = this.#insert_painter.getObject(),
-               clname = obj._typename;
-         if ((clname === clTGraph) || (clname === clTCutG)) {
+               clname = obj._typename,
+               cutg = clname === clTCutG;
+         if ((clname === clTGraph) || cutg) {
+            let np = obj.fNpoints;
+            // last two points the same
+            if ((obj.fX[np - 2] === obj.fX[np - 1]) && (obj.fY[np - 2] === obj.fY[np - 1])) {
+               if (cutg) {
+                  obj.fX[np - 1] = obj.fX[0];
+                  obj.fY[np - 1] = obj.fY[0];
+               } else {
+                  obj.fNpoints = --np;
+                  obj.fX.length = np;
+                  obj.fY.length = np;
+               }
+            }
+            // make same last and first points
+            if (cutg && ((obj.fX[np - 1] !== obj.fX[0]) || (obj.fY[np - 1] !== obj.fY[0]))) {
+               obj.fNpoints = np + 1;
+               obj.fX.push(obj.fX[0]);
+               obj.fY.push(obj.fY[0]);
+            }
             this.#insert_painter.getOptions().not_interactive = false;
             this.#insert_painter.addInteractive();
          }
@@ -94029,9 +94057,10 @@ class TPadPainter extends ObjectPainter {
                 '<body>\n' +
                 '  <div id="drawing" class="main-draw-box"></div>\n' +
                 '  <script type="module">\n' +
-                '    import { parse, draw } from "jsroot";\n' +
+                '    import { parse, draw, registerForResize } from "jsroot";\n' +
                 `    const obj = parse(${json});\n` +
                 '    draw("drawing", obj);\n' +
+                '    registerForResize("drawing");\n' +
                 '  </' + 'script>\n' + // avoid problems with batch production
                 '</body>\n' +
                 '</html>\n';
@@ -94297,12 +94326,15 @@ class TPadPainter extends ObjectPainter {
    /** @summary Decode pad draw options
      * @private */
    decodeOptions(opt) {
-      const pad = this.getObject();
+      const pad = this.getObject(),
+            not_interactive = opt === 'no_interactive';
       if (!pad)
          return;
+      if (not_interactive)
+         opt = '';
 
       const d = new DrawOptions(opt),
-            o = this.setOptions({ GlobalColors: true, LocalColors: false, CreatePalette: 0, IgnorePalette: false, RotateFrame: false, FixFrame: false, not_interactive: false }, opt);
+            o = this.setOptions({ GlobalColors: true, LocalColors: false, CreatePalette: 0, IgnorePalette: false, RotateFrame: false, FixFrame: false, not_interactive }, opt);
 
       if (d.check('NOCOLORS') || d.check('NOCOL'))
          o.GlobalColors = o.LocalColors = false;
@@ -94310,8 +94342,6 @@ class TPadPainter extends ObjectPainter {
          o.GlobalColors = false;
          o.LocalColors = true;
       }
-      if (d.check('NO_INTERACTIVE'))
-         o.not_interactive = true;
       if (d.check('NOPALETTE') || d.check('NOPAL'))
          o.IgnorePalette = true;
       if (d.check('ROTATE'))
@@ -95258,8 +95288,9 @@ class TCanvasPainter extends TPadPainter {
 
       this.forEachPainterInPad(pp => {
          const pad = pp.getRootPad(true);
-         if (pp.getNumPainters() && pad && !pad.fPrimitives?.arr.length) {
-            prims.push(pad, pad.fPrimitives); // remember old value
+         if (pp.getNumPainters() && pad) {
+            const lst0 = pad.fPrimitives;
+            prims.push(pad, lst0); // remember old value
             // create list of primitives when missing
             pad.fPrimitives = create$1(clTList);
             pp.forEachPainterInPad(p => {
@@ -95267,9 +95298,13 @@ class TCanvasPainter extends TPadPainter {
                if (p.isSecondary())
                   return;
                const subobj = p.getObject();
-               if (subobj?._typename)
-                  pad.fPrimitives.Add(subobj, p.getDrawOpt());
-            }, 'objects');
+               if (!subobj?._typename)
+                  return;
+               // check if object present in list of primitives
+               if (lst0?.arr.find((o) => o === subobj))
+                  return;
+               pad.fPrimitives.Add(subobj, p.getDrawOpt());
+            }, 'primitives');
          }
 
          const main = pp.getMainPainter(),
@@ -109687,8 +109722,12 @@ let TGraphPainter$1 = class TGraphPainter extends ObjectPainter {
          opt = opt.slice(5);
 
       const graph = this.getGraph(),
+            not_interactive = opt === 'no_interactive', // only for internal use
             is_gme = Boolean(this.get_gme()),
             has_main = first_time ? Boolean(this.getMainPainter()) : !this.axes_draw;
+
+      if (not_interactive)
+         opt = graph.fOption;
 
       function decodeBlock(d, res) {
          Object.assign(res, { Line: 0, Curve: 0, Rect: 0, Mark: 0, Bar: 0, OutRange: 0, EF: 0, Fill: 0, MainError: 1, Ends: 1, ScaleErrX: 1 });
@@ -109765,7 +109804,7 @@ let TGraphPainter$1 = class TGraphPainter extends ObjectPainter {
 
       const res = this.setOptions({
          Axis: '', NoOpt: 0, PadStats: false, PadPalette: false, original: opt,
-         second_x: false, second_y: false, individual_styles: false, not_interactive: false,
+         second_x: false, second_y: false, individual_styles: false, not_interactive
       });
 
       let blocks_gme = [];
@@ -109809,9 +109848,6 @@ let TGraphPainter$1 = class TGraphPainter extends ObjectPainter {
 
       if (d.check('WIDTH_', true))
          res.graphLineWidth = d.partAsInt();
-
-      if (d.check('NO_INTERACTIVE'))
-         res.not_interactive = true;
 
       if (d.check('NOOPT'))
          res.NoOpt = 1;
