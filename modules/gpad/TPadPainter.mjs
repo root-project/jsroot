@@ -656,16 +656,23 @@ class TPadPainter extends ObjectPainter {
 
    /** @summary Call function for each painter in pad
      * @param {Function} userfunc - function to call
-     * @param {string} kind - 'all' for all objects (default), 'pads' pads and sub-pads, 'objects' only for object in current pad, 'subpads' only pads in current pad
+     * @param {'all'|'pads'|'objects'|'subpads'|'primitives'} [kind='all'] - filter for which painters to include:
+     *   - `'all'`: all objects (default)
+     *   - `'pads'`: pads and sub-pads
+     *   - `'objects'`: only objects in current pad
+     *   - `'subpads'`: only pads in current pad
+     *   - `'primitives'`: all painters in the current pad
      * @private */
    forEachPainterInPad(userfunc, kind) {
       if (!kind)
          kind = 'all';
-      if ((kind !== 'objects') && (kind !== 'subpads'))
+      if ((kind !== 'objects') && (kind !== 'subpads') && (kind !== 'primitives'))
          userfunc(this);
       for (let k = 0; k < this.#painters.length; ++k) {
          const sub = this.#painters[k];
-         if (isFunc(sub.forEachPainterInPad)) {
+         if (kind === 'primitives')
+            userfunc(sub);
+         else if (isFunc(sub.forEachPainterInPad)) {
             if (kind === 'subpads')
                userfunc(sub);
             else if (kind !== 'objects')

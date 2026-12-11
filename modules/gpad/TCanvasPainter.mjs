@@ -861,8 +861,9 @@ class TCanvasPainter extends TPadPainter {
 
       this.forEachPainterInPad(pp => {
          const pad = pp.getRootPad(true);
-         if (pp.getNumPainters() && pad && !pad.fPrimitives?.arr.length) {
-            prims.push(pad, pad.fPrimitives); // remember old value
+         if (pp.getNumPainters() && pad) {
+            const lst0 = pad.fPrimitives;
+            prims.push(pad, lst0); // remember old value
             // create list of primitives when missing
             pad.fPrimitives = create(clTList);
             pp.forEachPainterInPad(p => {
@@ -870,9 +871,13 @@ class TCanvasPainter extends TPadPainter {
                if (p.isSecondary())
                   return;
                const subobj = p.getObject();
-               if (subobj?._typename)
-                  pad.fPrimitives.Add(subobj, p.getDrawOpt());
-            }, 'objects');
+               if (!subobj?._typename)
+                  return;
+               // check if object present in list of primitives
+               if (lst0?.arr.find((o) => o === subobj))
+                  return;
+               pad.fPrimitives.Add(subobj, p.getDrawOpt());
+            }, 'primitives');
          }
 
          const main = pp.getMainPainter(),
