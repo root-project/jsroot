@@ -140,8 +140,12 @@ class TGraphPainter extends ObjectPainter {
          opt = opt.slice(5);
 
       const graph = this.getGraph(),
+            not_interactive = opt === 'no_interactive', // only for internal use
             is_gme = Boolean(this.get_gme()),
             has_main = first_time ? Boolean(this.getMainPainter()) : !this.axes_draw;
+
+      if (not_interactive)
+         opt = graph.fOption;
 
       function decodeBlock(d, res) {
          Object.assign(res, { Line: 0, Curve: 0, Rect: 0, Mark: 0, Bar: 0, OutRange: 0, EF: 0, Fill: 0, MainError: 1, Ends: 1, ScaleErrX: 1 });
@@ -218,7 +222,7 @@ class TGraphPainter extends ObjectPainter {
 
       const res = this.setOptions({
          Axis: '', NoOpt: 0, PadStats: false, PadPalette: false, original: opt,
-         second_x: false, second_y: false, individual_styles: false, not_interactive: false,
+         second_x: false, second_y: false, individual_styles: false, not_interactive
       });
 
       let blocks_gme = [];
@@ -262,9 +266,6 @@ class TGraphPainter extends ObjectPainter {
 
       if (d.check('WIDTH_', true))
          res.graphLineWidth = d.partAsInt();
-
-      if (d.check('NO_INTERACTIVE'))
-         res.not_interactive = true;
 
       if (d.check('NOOPT'))
          res.NoOpt = 1;

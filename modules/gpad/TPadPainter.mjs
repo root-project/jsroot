@@ -1289,7 +1289,7 @@ class TPadPainter extends ObjectPainter {
          obj.fTitle = 'TGraph object';
          obj.fNpoints = 2;
          obj.fOption = 'lp'; // this will be provided to ROOT application
-         opt = 'lp no_interactive';
+         opt = 'no_interactive';
          obj.fX[0] = obj.fX[1] = x1;
          obj.fY[0] = obj.fY[1] = y1;
       } else {
@@ -1404,8 +1404,27 @@ class TPadPainter extends ObjectPainter {
          evnt.preventDefault();
          evnt.stopPropagation();
          const obj = this.#insert_painter.getObject(),
-               clname = obj._typename;
-         if ((clname === clTGraph) || (clname === clTCutG)) {
+               clname = obj._typename,
+               cutg = clname === clTCutG;
+         if ((clname === clTGraph) || cutg) {
+            let np = obj.fNpoints;
+            // last two points the same
+            if ((obj.fX[np - 2] === obj.fX[np - 1]) && (obj.fY[np - 2] === obj.fY[np - 1])) {
+               if (cutg) {
+                  obj.fX[np - 1] = obj.fX[0];
+                  obj.fY[np - 1] = obj.fY[0];
+               } else {
+                  obj.fNpoints = --np;
+                  obj.fX.length = np;
+                  obj.fY.length = np;
+               }
+            }
+            // make same last and first points
+            if (cutg && ((obj.fX[np - 1] !== obj.fX[0]) || (obj.fY[np - 1] !== obj.fY[0]))) {
+               obj.fNpoints = np + 1;
+               obj.fX.push(obj.fX[0]);
+               obj.fY.push(obj.fY[0]);
+            }
             this.#insert_painter.getOptions().not_interactive = false;
             this.#insert_painter.addInteractive();
          }
