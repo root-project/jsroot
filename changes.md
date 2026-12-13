@@ -1,5 +1,9 @@
 # JSROOT changelog
 
+## Changes in 7.12.x
+1. Fix - "log2x", "log2y" and "log2xy" draw options of `TGraph` and `TMultiGraph` #443 (@osschar)
+
+
 ## Changes in 7.12.0
 1. Add textendash and textemdash `TLatex` symbols #407 (@ferdymercury)
 2. Let store canvas as HTML file via context menu
