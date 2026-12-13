@@ -5,7 +5,8 @@ import { THistPainter } from './THistPainter.mjs';
 import { getTF1Value } from '../base/func.mjs';
 
 
-const PadDrawOptions = ['LOGXY', 'LOGX', 'LOGY', 'LOGZ', 'LOGV', 'LOG', 'LOG2X', 'LOG2Y', 'LOG2',
+// Matched in order by substring: a name must precede every name it contains
+const PadDrawOptions = ['LOG2XY', 'LOG2X', 'LOG2Y', 'LOG2', 'LOGXY', 'LOGX', 'LOGY', 'LOGZ', 'LOGV', 'LOG',
                         'LNX', 'LNY', 'LN', 'GRIDXY', 'GRIDX', 'GRIDY',
                         'TICKXY2', 'TICKX2', 'TICKY2', 'TICKXY', 'TICKX', 'TICKY', 'TICKZ', 'FB', 'GRAYSCALE'];
 
