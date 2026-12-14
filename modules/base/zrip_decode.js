@@ -5,12 +5,12 @@ import {
   decompressWithDict as wasmDecompressWithDict,
   Dictionary as _Dictionary,
   initSync,
-} from "./pkg/decode/zrip_wasm.js";
+} from "./zrip_wasm.js";
 import {
   decompressorClass,
   loadWasmBytes,
   maxDecompressedSize,
-} from "./shared.js";
+} from "./zrip_shared.js";
 
 export const Dictionary = _Dictionary;
 export const Decompressor = decompressorClass(WasmDecompressor);
@@ -21,7 +21,7 @@ export async function init() {
   if (initialized) return;
 
   // A literal URL lets bundlers find and emit exactly this file.
-  const wasmUrl = new URL("./pkg/decode/zrip_wasm_bg.wasm", import.meta.url);
+  const wasmUrl = new URL("./zrip_wasm_bg.wasm", import.meta.url);
   const bytes = await loadWasmBytes(wasmUrl);
   initSync({ module: new WebAssembly.Module(bytes) });
   initialized = true;
