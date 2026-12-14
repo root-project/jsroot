@@ -5,7 +5,24 @@ import globals from 'globals';
 
 import { defineConfig } from 'eslint/config';
 
-export default defineConfig([ {
+export default defineConfig([{
+   ignores: [
+      '**/*',                 // Ignore everything by default
+      '!modules/',            // Traverse into modules/
+      '!modules/*.mjs',       // Allow .mjs files directly in modules/
+      '!modules/*/',          // Traverse into immediate subdirectories
+      '!modules/*/*.mjs',
+      'modules/three.mjs',
+      'modules/three_addons.mjs',
+      'modules/d3.mjs',
+      'modules/base/jspdf.mjs',
+      'modules/base/svg2pdf.mjs',
+      'modules/base/lzma.mjs',
+      'modules/base/sha256.mjs',
+      'modules/gui/lil-gui.mjs',
+      'modules/base/zrip_*.mjs'
+   ]}, {
+   files: ['modules/*.mjs', 'modules/*/*.mjs'],
    languageOptions: {
       ecmaVersion: 'latest',
       sourceType: 'module',
@@ -200,4 +217,4 @@ export default defineConfig([ {
       '@stylistic/js/switch-colon-spacing': 'warn',
       '@stylistic/js/template-curly-spacing': 'error'
    }
-} ]);
+}]);
