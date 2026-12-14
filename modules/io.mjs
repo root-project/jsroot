@@ -2242,7 +2242,8 @@ async function R__unzip(arr, tgtsize, noalert, src_shift) {
          const tgt8arr = new Uint8Array(tgtbuf, fullres);
 
          if (fmt === 'ZSTD') {
-            internals._zrip ??= import('./base/zrip/decode.js').then(zrip => zrip.init().then(() => zrip));
+            internals._zrip ??= (isNodeJs() ? import('@paddor/zrip/decode') : import('./base/zrip/decode.js'))
+               .then(zrip => zrip.init().then(() => zrip));
 
             return internals._zrip.then(zrip => {
                const data2 = zrip.decompress(uint8arr, { maxDecompressedSize: tgt8arr.length });

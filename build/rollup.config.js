@@ -6,7 +6,7 @@ import meta from '../package.json' with { type: 'json' };
 
 const ignore_jsroot_modules = ['./base/lzma.mjs', './base/zrip/decode.js'],
 
-      external_node_modules = ['@mathjax/src', 'jsdom', 'fs', 'canvas', 'tmp', 'zlib', 'xhr2', 'node:worker_threads', '@resvg/resvg-js', 'gl', 'three', 'three/addons'],
+      external_node_modules = ['@mathjax/src', 'jsdom', 'fs', 'canvas', 'tmp', 'zlib', 'xhr2', 'node:worker_threads', '@paddor/zrip/decode', '@resvg/resvg-js', 'gl', 'three', 'three/addons'],
 
       external_modules = ignore_jsroot_modules.concat(external_node_modules),
 
