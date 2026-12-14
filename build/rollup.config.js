@@ -4,7 +4,7 @@ import terser from '@rollup/plugin-terser';
 import replace from '@rollup/plugin-replace';
 import meta from '../package.json' with { type: 'json' };
 
-const ignore_jsroot_modules = ['./base/lzma.mjs', './base/zrip/mod.js'],
+const ignore_jsroot_modules = ['./base/lzma.mjs', './base/zrip/decode.js'],
 
       external_node_modules = ['@mathjax/src', 'jsdom', 'fs', 'canvas', 'tmp', 'zlib', 'xhr2', 'node:worker_threads', '@resvg/resvg-js', 'gl', 'three', 'three/addons'],
 
