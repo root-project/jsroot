@@ -5,12 +5,12 @@ import {
   decompressWithDict as wasmDecompressWithDict,
   Dictionary as _Dictionary,
   initSync,
-} from "./zrip_wasm.js";
+} from "./zrip_wasm.mjs";
 import {
   decompressorClass,
   loadWasmBytes,
   maxDecompressedSize,
-} from "./zrip_shared.js";
+} from "./zrip_shared.mjs";
 
 export const Dictionary = _Dictionary;
 export const Decompressor = decompressorClass(WasmDecompressor);
