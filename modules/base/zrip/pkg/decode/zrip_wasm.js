@@ -1,124 +1,6 @@
 /* @ts-self-types="./zrip_wasm.d.ts" */
 
 /**
- * Compression context that reuses its tables and buffers across calls.
- */
-export class Compressor {
-    static __wrap(ptr) {
-        const obj = Object.create(Compressor.prototype);
-        obj.__wbg_ptr = ptr;
-        CompressorFinalization.register(obj, obj.__wbg_ptr, obj);
-        return obj;
-    }
-    __destroy_into_raw() {
-        const ptr = this.__wbg_ptr;
-        this.__wbg_ptr = 0;
-        CompressorFinalization.unregister(this);
-        return ptr;
-    }
-    free() {
-        const ptr = this.__destroy_into_raw();
-        wasm.__wbg_compressor_free(ptr, 0);
-    }
-    /**
-     * Compresses `input` with `dict` instead of the context dictionary.
-     * @param {Uint8Array | number[]} input
-     * @param {Dictionary} dict
-     * @returns {Uint8Array}
-     */
-    compressWithDict(input, dict) {
-        try {
-            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16) >>> 0;
-            _assertClass(dict, Dictionary);
-            const ptr0 = passArray8ToWasm0(input, wasm.__wbindgen_export);
-            const len0 = WASM_VECTOR_LEN;
-            wasm.compressor_compressWithDict(retptr, this.__wbg_ptr, ptr0, len0, dict.__wbg_ptr);
-            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
-            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
-            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
-            var r3 = getDataViewMemory0().getInt32(retptr + 4 * 3, true);
-            if (r3) {
-                throw takeFromExternrefTable0(r2);
-            }
-            var v2 = getArrayU8FromWasm0(r0, r1).slice();
-            wasm.__wbindgen_export2(r0, r1 * 1, 1);
-            return v2;
-        } finally {
-            wasm.__wbindgen_add_to_stack_pointer(16);
-        }
-    }
-    /**
-     * Compresses `input` into one zstd frame.
-     * @param {Uint8Array | number[]} input
-     * @returns {Uint8Array}
-     */
-    compress(input) {
-        try {
-            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16) >>> 0;
-            const ptr0 = passArray8ToWasm0(input, wasm.__wbindgen_export);
-            const len0 = WASM_VECTOR_LEN;
-            wasm.compressor_compress(retptr, this.__wbg_ptr, ptr0, len0);
-            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
-            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
-            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
-            var r3 = getDataViewMemory0().getInt32(retptr + 4 * 3, true);
-            if (r3) {
-                throw takeFromExternrefTable0(r2);
-            }
-            var v2 = getArrayU8FromWasm0(r0, r1).slice();
-            wasm.__wbindgen_export2(r0, r1 * 1, 1);
-            return v2;
-        } finally {
-            wasm.__wbindgen_add_to_stack_pointer(16);
-        }
-    }
-    /**
-     * Creates a context for `level` (-7 to 4; 0 means 1).
-     * @param {number} level
-     */
-    constructor(level) {
-        try {
-            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16) >>> 0;
-            wasm.compressor_new(retptr, level);
-            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
-            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
-            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
-            if (r2) {
-                throw takeFromExternrefTable0(r1);
-            }
-            this.__wbg_ptr = r0;
-            CompressorFinalization.register(this, this.__wbg_ptr, this);
-            return this;
-        } finally {
-            wasm.__wbindgen_add_to_stack_pointer(16);
-        }
-    }
-    /**
-     * Creates a context that compresses every input with `dict`.
-     * @param {number} level
-     * @param {Dictionary} dict
-     * @returns {Compressor}
-     */
-    static withDict(level, dict) {
-        try {
-            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16) >>> 0;
-            _assertClass(dict, Dictionary);
-            wasm.compressor_withDict(retptr, level, dict.__wbg_ptr);
-            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
-            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
-            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
-            if (r2) {
-                throw takeFromExternrefTable0(r1);
-            }
-            return Compressor.__wrap(r0);
-        } finally {
-            wasm.__wbindgen_add_to_stack_pointer(16);
-        }
-    }
-}
-if (Symbol.dispose) Compressor.prototype[Symbol.dispose] = Compressor.prototype.free;
-
-/**
  * Decompression context that reuses its buffers across calls.
  */
 export class Decompressor {
@@ -237,74 +119,6 @@ export class Dictionary {
 if (Symbol.dispose) Dictionary.prototype[Symbol.dispose] = Dictionary.prototype.free;
 
 /**
- * Compresses `input` into one zstd frame at `level` (-7 to 4; 0 means 1).
- * @param {Uint8Array | number[]} input
- * @param {number} level
- * @returns {Uint8Array}
- */
-export function compress(input, level) {
-    try {
-        const retptr = wasm.__wbindgen_add_to_stack_pointer(-16) >>> 0;
-        const val2 = +level;
-        const ptr0 = passArray8ToWasm0(input, wasm.__wbindgen_export);
-        const len0 = WASM_VECTOR_LEN;
-        wasm.compress(retptr, ptr0, len0, val2);
-        var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
-        var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
-        var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
-        var r3 = getDataViewMemory0().getInt32(retptr + 4 * 3, true);
-        if (r3) {
-            throw takeFromExternrefTable0(r2);
-        }
-        var v3 = getArrayU8FromWasm0(r0, r1).slice();
-        wasm.__wbindgen_export2(r0, r1 * 1, 1);
-        return v3;
-    } finally {
-        wasm.__wbindgen_add_to_stack_pointer(16);
-    }
-}
-
-/**
- * Largest frame `compress` can produce for `input_len` bytes.
- * @param {number} input_len
- * @returns {number}
- */
-export function compressBound(input_len) {
-    const ret = wasm.compressBound(input_len);
-    return ret >>> 0;
-}
-
-/**
- * `compress` with `dict`. Decoders need the same dictionary.
- * @param {Uint8Array | number[]} input
- * @param {number} level
- * @param {Dictionary} dict
- * @returns {Uint8Array}
- */
-export function compressWithDict(input, level, dict) {
-    try {
-        const retptr = wasm.__wbindgen_add_to_stack_pointer(-16) >>> 0;
-        _assertClass(dict, Dictionary);
-        const val2 = +level;
-        const ptr0 = passArray8ToWasm0(input, wasm.__wbindgen_export);
-        const len0 = WASM_VECTOR_LEN;
-        wasm.compressWithDict(retptr, ptr0, len0, val2, dict.__wbg_ptr);
-        var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
-        var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
-        var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
-        var r3 = getDataViewMemory0().getInt32(retptr + 4 * 3, true);
-        if (r3) {
-            throw takeFromExternrefTable0(r2);
-        }
-        var v3 = getArrayU8FromWasm0(r0, r1).slice();
-        wasm.__wbindgen_export2(r0, r1 * 1, 1);
-        return v3;
-    } finally {
-        wasm.__wbindgen_add_to_stack_pointer(16);
-    }
-}
-
-/**
  * Decompresses all frames in `input`. Throws if the output would exceed
  * `max_output_size` bytes.
  * @param {Uint8Array | number[]} input
@@ -387,9 +201,6 @@ function __wbg_get_imports() {
     };
 }
 
-const CompressorFinalization = (typeof FinalizationRegistry === 'undefined')
-    ? { register: () => {}, unregister: () => {} }
-    : new FinalizationRegistry(ptr => wasm.__wbg_compressor_free(ptr, 1));
 const DecompressorFinalization = (typeof FinalizationRegistry === 'undefined')
     ? { register: () => {}, unregister: () => {} }
     : new FinalizationRegistry(ptr => wasm.__wbg_decompressor_free(ptr, 1));
