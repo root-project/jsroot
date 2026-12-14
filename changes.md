@@ -8,6 +8,7 @@
 1. Improve move/resize handling on touch devices, especially for TGraph #437
 1. Support reading of `ROOT::VecOps::RVec<T>` #438 (@Prafyl)
 1. Support reading of `std::optional` in `RNTuple` #442 (@Prafyl)
+1. Decode ZSTD with zrip #439 (@paddor)
 1. Upgrade mathjax 3.2.2 -> 4.1.3
 1. Updagre gl 9.0.0-rc.10 -> 10.0.0-rc.1
 1. Move 'canvas' to optionalDependencies #434 (@mvala)
