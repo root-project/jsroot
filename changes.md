@@ -6,6 +6,7 @@
 3. Fix - `TEllipse` drawing
 4. Fix - properly invert editable flag in `TGraph` painter
 5. Fix - `TGraph` creation to match ROOT class
+6. Updagre gl 9.0.0-rc.10 -> 10.0.0-rc.2
 
 
 ## Changes in 7.12.0
