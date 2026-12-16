@@ -1,6 +1,6 @@
 import { select as d3_select } from '../d3.mjs';
 import { gStyle, isStr } from '../core.mjs';
-import { getColor, findColor } from './colors.mjs';
+import { getColor, getGray, findColor } from './colors.mjs';
 
 
 const root_line_styles = [
@@ -96,6 +96,11 @@ class TAttLineHandler {
       this.func = this.applyBorder.bind(this);
    }
 
+   /** @summary Returns line color */
+   getLineColor() {
+      return this.gray ? getGray(this.color) : this.color;
+   }
+
    /** @summary Applies line attribute to selection.
      * @param {object} selection - d3.js selection */
    apply(selection) {
@@ -105,7 +110,7 @@ class TAttLineHandler {
                   .style('stroke-width', null)
                   .style('stroke-dasharray', null);
       } else {
-         selection.style('stroke', this.color)
+         selection.style('stroke', this.getLineColor())
                   .style('stroke-width', this.width)
                   .style('stroke-dasharray', this.pattern);
       }
