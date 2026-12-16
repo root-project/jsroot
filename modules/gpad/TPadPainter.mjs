@@ -771,6 +771,9 @@ class TPadPainter extends ObjectPainter {
          this.forEachPainter(p => {
             if (isFunc(p.clearHistPalette))
                p.clearHistPalette();
+            // reset colors settings to be get new colors then
+            if (isFunc(p.setColors))
+               p.setColors(null);
          });
       }
 
