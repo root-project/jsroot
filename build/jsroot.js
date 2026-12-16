@@ -2147,7 +2147,7 @@ function getMethods(typename, obj) {
       m.M = function() { return this.fCoordinates.M(); };
       m.R = m.P = function() { return this.fCoordinates.R(); };
       m.P2 = function() { return this.P() * this.P(); };
-      m.Pt = m.pt = function() { return Math.sqrt(this.P2()); };
+      m.Pt = m.pt = function() { return this.fCoordinates.Pt(); };
       m.Phi = m.phi = function() { return Math.atan2(this.fCoordinates.Py(), this.fCoordinates.Px()); };
       m.Eta = m.eta = function() { return Math.atanh(this.Pz() / this.P()); };
    }
@@ -2162,9 +2162,9 @@ function getMethods(typename, obj) {
       m.Mag2 = m.M2 = function() { return this.fT ** 2 - this.fX ** 2 - this.fY ** 2 - this.fZ ** 2; };
       m.Mag = m.M = function() { return (this.M2() >= 0) ? Math.sqrt(this.M2()) : -Math.sqrt(-this.M2()); };
       m.Perp2 = m.Pt2 = function() { return this.fX ** 2 + this.fY ** 2; };
-      m.Pt = m.pt = function() { return Math.sqrt(this.P2()); };
+      m.Pt = m.pt = function() { return Math.sqrt(this.Pt2()); };
       m.Phi = m.phi = function() { return Math.atan2(this.fY, this.fX); };
-      m.Eta = m.eta = function() { return Math.atanh(this.Pz / this.P()); };
+      m.Eta = m.eta = function() { return Math.atanh(this.Pz() / this.P()); };
    }
 
    methodsCache[typename] = m;
@@ -8322,6 +8322,17 @@ function convertColor(col) {
    return (isNodeJs() || (isBatchMode() && settings.ApproxTextSize)) && (col[0] === '#' || col[0] === 'r') ? color(col).formatRgb() : col;
 }
 
+/** @summary Convert color to gray equivalent
+  * @private */
+function getGray(col) {
+   const rgb$1 = rgb(col);
+   if ((rgb$1.r === rgb$1.g) && (rgb$1.b === rgb$1.g))
+      return col;
+   const gray = Math.round(0.2126 * rgb$1.r + 0.7152 * rgb$1.g + 0.0722 * rgb$1.b);
+   return rgb(gray, gray, gray).formatHex();
+}
+
+
 /** @summary list of global root colors
   * @private */
 let gbl_colors_list = [];
@@ -12025,6 +12036,7 @@ class TAttFillHandler {
       this.kind = args.kind || 2;
       this.changed = false;
       this.func = this.apply.bind(this);
+      this.gray = false;
       this.setArgs(args);
       this.changed = false; // unset change property
    }
@@ -12069,7 +12081,7 @@ class TAttFillHandler {
    }
 
    /** @summary Returns fill color (or pattern url) */
-   getFillColor() { return this.pattern_url || this.color; }
+   getFillColor() { return this.pattern_url || (this.gray ? getGray(this.color) : this.color); }
 
    /** @summary Returns fill color without pattern url.
      * @desc If empty, alternative color will be provided
@@ -12678,6 +12690,11 @@ class TAttLineHandler {
       this.func = this.applyBorder.bind(this);
    }
 
+   /** @summary Returns line color */
+   getLineColor() {
+      return this.gray ? getGray(this.color) : this.color;
+   }
+
    /** @summary Applies line attribute to selection.
      * @param {object} selection - d3.js selection */
    apply(selection) {
@@ -12687,7 +12704,7 @@ class TAttLineHandler {
                   .style('stroke-width', null)
                   .style('stroke-dasharray', null);
       } else {
-         selection.style('stroke', this.color)
+         selection.style('stroke', this.getLineColor())
                   .style('stroke-width', this.width)
                   .style('stroke-dasharray', this.pattern);
       }
@@ -83104,13 +83121,13 @@ class JSRootMenu {
       if (painter.fillatt?.used) {
          this.sub(`${prefix}Fill att`);
          this.addColorMenu('color', painter.fillatt.colorindx, arg => {
-            painter.fillatt.change(arg, undefined, painter.getCanvSvg());
+            painter.fillatt.change(arg, undefined, painter.getCanvSvg(), undefined, painter);
             changeObjectMember(painter, 'fFillColor', arg, true);
             changeObjectMember(pp, 'fFrameFillColor', arg, true);
             painter.interactiveRedraw(redraw_arg, getColorExec(arg, 'SetFillColor'));
          }, painter.fillatt.kind);
          this.addFillStyleMenu('style', painter.fillatt.pattern, painter.fillatt.colorindx, id => {
-            painter.fillatt.change(undefined, id, painter.getCanvSvg());
+            painter.fillatt.change(undefined, id, painter.getCanvSvg(), undefined, painter);
             changeObjectMember(painter, 'fFillStyle', id);
             changeObjectMember(pp, 'fFrameFillStyle', id);
             painter.interactiveRedraw(redraw_arg, `exec:SetFillStyle(${id})`);
@@ -91842,9 +91859,9 @@ class TPadPainter extends ObjectPainter {
    /** @summary Returns true if canvas configured with grayscale
      * @private */
    isGrayscale() {
-      if (!this.isCanvas())
-         return false;
-      return this.#pad?.TestBit(kIsGrayscale) ?? false;
+      if (this.isTopPad())
+         return this.#pad?.TestBit(kIsGrayscale) ?? false;
+      return this.getCanvPainter()?.isGrayscale() ?? false;
    }
 
    /** @summary Returns true if default pad range is configured
@@ -91875,6 +91892,13 @@ class TPadPainter extends ObjectPainter {
          this.forEachPainter(p => {
             if (isFunc(p.clearHistPalette))
                p.clearHistPalette();
+            // reset colors settings to get new colors then
+            if (isFunc(p.setColors))
+               p.setColors(null);
+            if (p.fillatt)
+               p.fillatt.gray = flag;
+            if (p.lineatt)
+               p.lineatt.gray = flag;
          });
       }
 
@@ -106919,7 +106943,8 @@ function getTF1Value(func, x, skip_eval = undefined) {
    return (np < 2) || (func.fSave[np + 1] === func.fSave[np + 2]) ? 0 : _getTF1Save(func, x);
 }
 
-const PadDrawOptions = ['LOGXY', 'LOGX', 'LOGY', 'LOGZ', 'LOGV', 'LOG', 'LOG2X', 'LOG2Y', 'LOG2',
+// Matched in order by substring: a name must precede every name it contains
+const PadDrawOptions = ['LOG2XY', 'LOG2X', 'LOG2Y', 'LOG2', 'LOGXY', 'LOGX', 'LOGY', 'LOGZ', 'LOGV', 'LOG',
                         'LNX', 'LNY', 'LN', 'GRIDXY', 'GRIDX', 'GRIDY',
                         'TICKXY2', 'TICKX2', 'TICKY2', 'TICKXY', 'TICKX', 'TICKY', 'TICKZ', 'FB', 'GRAYSCALE'];
 
