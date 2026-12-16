@@ -790,6 +790,8 @@ class TPadPainter extends ObjectPainter {
             // reset colors settings to be get new colors then
             if (isFunc(p.setColors))
                p.setColors(null);
+            if (p.fillatt)
+               p.fillatt.gray = flag;
          });
       }
 

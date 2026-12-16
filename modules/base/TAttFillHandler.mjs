@@ -1,6 +1,6 @@
 import { gStyle, isObject, isStr } from '../core.mjs';
 import { color as d3_color, rgb as d3_rgb, select as d3_select } from '../d3.mjs';
-import { getColor, findColor, clTLinearGradient, clTRadialGradient, toColor } from './colors.mjs';
+import { getColor, findColor, clTLinearGradient, clTRadialGradient, toColor, getGray } from './colors.mjs';
 
 
 /**
@@ -24,6 +24,7 @@ class TAttFillHandler {
       this.kind = args.kind || 2;
       this.changed = false;
       this.func = this.apply.bind(this);
+      this.gray = false;
       this.setArgs(args);
       this.changed = false; // unset change property
    }
@@ -68,7 +69,7 @@ class TAttFillHandler {
    }
 
    /** @summary Returns fill color (or pattern url) */
-   getFillColor() { return this.pattern_url || this.color; }
+   getFillColor() { return this.pattern_url || (this.gray ? getGray(this.color) : this.color); }
 
    /** @summary Returns fill color without pattern url.
      * @desc If empty, alternative color will be provided

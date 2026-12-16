@@ -1,5 +1,5 @@
 import { clTColor, isBatchMode, isNodeJs, settings } from '../core.mjs';
-import { color as d3_color } from '../d3.mjs';
+import { color as d3_color, rgb as d3_rgb } from '../d3.mjs';
 
 const clTLinearGradient = 'TLinearGradient', clTRadialGradient = 'TRadialGradient',
       kWhite = 0, kBlack = 1, kRed = 2, kGreen = 3, kBlue = 4, kYellow = 5, kMagenta = 6, kCyan = 7;
@@ -32,6 +32,17 @@ function toColor(r, g, b, a = 1) {
 function convertColor(col) {
    return (isNodeJs() || (isBatchMode() && settings.ApproxTextSize)) && (col[0] === '#' || col[0] === 'r') ? d3_color(col).formatRgb() : col;
 }
+
+/** @summary Convert color to gray equivalent
+  * @private */
+function getGray(col) {
+   const rgb = d3_rgb(col);
+   if ((rgb.r === rgb.g) && (rgb.b === rgb.g))
+      return col;
+   const gray = Math.round(0.2126 * rgb.r + 0.7152 * rgb.g + 0.0722 * rgb.b);
+   return d3_rgb(gray, gray, gray).formatHex();
+}
+
 
 /** @summary list of global root colors
   * @private */
@@ -520,7 +531,7 @@ function decodeWebCanvasColors(oper) {
 
 createRootColors();
 
-export { getColor, findColor, addColor, adoptRootColors, convertColor,
+export { getColor, getGray, findColor, addColor, adoptRootColors, convertColor,
          getRootColors, getGrayColors,
          extendRootColors, getRGBfromTColor, createRootColors, toColor,
          kWhite, kBlack, kRed, kGreen, kBlue, kYellow, kMagenta, kCyan,
