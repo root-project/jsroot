@@ -2156,7 +2156,7 @@ function getMethods(typename, obj) {
       m.Perp2 = m.Pt2 = function() { return this.fX ** 2 + this.fY ** 2; };
       m.Pt = m.pt = function() { return Math.sqrt(this.Pt2()); };
       m.Phi = m.phi = function() { return Math.atan2(this.fY, this.fX); };
-      m.Eta = m.eta = function() { return Math.atanh(this.Pz / this.P()); };
+      m.Eta = m.eta = function() { return Math.atanh(this.Pz() / this.P()); };
    }
 
    methodsCache[typename] = m;
