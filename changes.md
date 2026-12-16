@@ -13,7 +13,8 @@
 1. Updagre gl 9.0.0-rc.10 -> 10.0.0-rc.1
 1. Move 'canvas' to optionalDependencies #434 (@mvala)
 1. Fix - reading of `RNTuple` nested fields #442 (@Prafyl)
-1. Fix - "log2x", "log2y" and "log2xy" draw options of `TGraph` and `TMultiGraph`
+1. Fix - "log2x", "log2y" and "log2xy" draw options of `TGraph` and `TMultiGraph` #443 (@osschar)
+1. Fix - Pt() of LorentzVector - #444 (@Prafyl)
 
 
 ## Changes in 7.12.0
