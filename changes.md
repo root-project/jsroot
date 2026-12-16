@@ -2,6 +2,9 @@
 
 ## Changes in 7.12.x
 1. Fix - "log2x", "log2y" and "log2xy" draw options of `TGraph` and `TMultiGraph` #443 (@osschar)
+2. Fix - `TEllipse` drawing
+3. Fix - properly invert editable flag in `TGraph` painter
+4. Fix - `TGraph` creation to match ROOT class
 
 
 ## Changes in 7.12.0
