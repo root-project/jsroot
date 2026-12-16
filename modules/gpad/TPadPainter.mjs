@@ -754,9 +754,9 @@ class TPadPainter extends ObjectPainter {
    /** @summary Returns true if canvas configured with grayscale
      * @private */
    isGrayscale() {
-      if (!this.isCanvas())
-         return false;
-      return this.#pad?.TestBit(kIsGrayscale) ?? false;
+      if (this.isTopPad())
+         return this.#pad?.TestBit(kIsGrayscale) ?? false;
+      return this.getCanvPainter()?.isGrayscale() ?? false;
    }
 
    /** @summary Returns true if default pad range is configured
