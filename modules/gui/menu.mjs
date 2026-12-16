@@ -657,13 +657,13 @@ class JSRootMenu {
       if (painter.fillatt?.used) {
          this.sub(`${prefix}Fill att`);
          this.addColorMenu('color', painter.fillatt.colorindx, arg => {
-            painter.fillatt.change(arg, undefined, painter.getCanvSvg());
+            painter.fillatt.change(arg, undefined, painter.getCanvSvg(), undefined, painter);
             changeObjectMember(painter, 'fFillColor', arg, true);
             changeObjectMember(pp, 'fFrameFillColor', arg, true);
             painter.interactiveRedraw(redraw_arg, getColorExec(arg, 'SetFillColor'));
          }, painter.fillatt.kind);
          this.addFillStyleMenu('style', painter.fillatt.pattern, painter.fillatt.colorindx, id => {
-            painter.fillatt.change(undefined, id, painter.getCanvSvg());
+            painter.fillatt.change(undefined, id, painter.getCanvSvg(), undefined, painter);
             changeObjectMember(painter, 'fFillStyle', id);
             changeObjectMember(pp, 'fFrameFillStyle', id);
             painter.interactiveRedraw(redraw_arg, `exec:SetFillStyle(${id})`);
