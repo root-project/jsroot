@@ -2139,7 +2139,7 @@ function getMethods(typename, obj) {
       m.M = function() { return this.fCoordinates.M(); };
       m.R = m.P = function() { return this.fCoordinates.R(); };
       m.P2 = function() { return this.P() * this.P(); };
-      m.Pt = m.pt = function() { return Math.sqrt(this.P2()); };
+      m.Pt = m.pt = function() { return this.fCoordinates.Pt(); };
       m.Phi = m.phi = function() { return Math.atan2(this.fCoordinates.Py(), this.fCoordinates.Px()); };
       m.Eta = m.eta = function() { return Math.atanh(this.Pz() / this.P()); };
    }
@@ -2154,7 +2154,7 @@ function getMethods(typename, obj) {
       m.Mag2 = m.M2 = function() { return this.fT ** 2 - this.fX ** 2 - this.fY ** 2 - this.fZ ** 2; };
       m.Mag = m.M = function() { return (this.M2() >= 0) ? Math.sqrt(this.M2()) : -Math.sqrt(-this.M2()); };
       m.Perp2 = m.Pt2 = function() { return this.fX ** 2 + this.fY ** 2; };
-      m.Pt = m.pt = function() { return Math.sqrt(this.P2()); };
+      m.Pt = m.pt = function() { return Math.sqrt(this.Pt2()); };
       m.Phi = m.phi = function() { return Math.atan2(this.fY, this.fX); };
       m.Eta = m.eta = function() { return Math.atanh(this.Pz / this.P()); };
    }
