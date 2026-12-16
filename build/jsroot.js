@@ -10,11 +10,11 @@ var _documentCurrentScript = typeof document !== 'undefined' ? document.currentS
 
 /** @summary version id
   * @desc For the JSROOT release the string in format 'major.minor.patch' like '7.0.0' */
-const version_id = '7.12.0',
+const version_id = '7.12.x',
 
 /** @summary version date
   * @desc Release date in format day/month/year like '14/04/2022' */
-version_date = '28/10/2026',
+version_date = '16/12/2026',
 
 /** @summary version id and date
   * @desc Produced by concatenation of {@link version_id} and {@link version_date}
@@ -1489,8 +1489,8 @@ function create$1(typename, target) {
          create$1(clTAttLine, obj);
          create$1(clTAttFill, obj);
          create$1(clTAttMarker, obj);
-         extend$1(obj, { fFunctions: create$1(clTList), fHistogram: null,
-                       fMaxSize: 0, fMaximum: kNoZoom, fMinimum: kNoZoom, fNpoints: 0, fX: [], fY: [] });
+         extend$1(obj, { fNpoints: 0, fX: [], fY: [], fFunctions: create$1(clTList), fHistogram: null,
+                       fMaximum: kNoZoom, fMinimum: kNoZoom, fOption: '' });
          break;
       case 'TGraphAsymmErrors':
          create$1(clTGraph, obj);
@@ -1728,7 +1728,7 @@ function createTGraph(npoints, xpts, ypts) {
    const graph = extend$1(create$1(clTGraph), { fBits: 0x408, fName: 'graph', fTitle: 'title' });
 
    if (npoints > 0) {
-      graph.fMaxSize = graph.fNpoints = npoints;
+      graph.fNpoints = npoints;
 
       const usex = isObject(xpts) && (xpts.length === npoints),
             usey = isObject(ypts) && (ypts.length === npoints);
@@ -2115,7 +2115,7 @@ function getMethods(typename, obj) {
       m.M = function() { return this.fCoordinates.M(); };
       m.R = m.P = function() { return this.fCoordinates.R(); };
       m.P2 = function() { return this.P() * this.P(); };
-      m.Pt = m.pt = function() { return Math.sqrt(this.P2()); };
+      m.Pt = m.pt = function() { return this.fCoordinates.Pt(); };
       m.Phi = m.phi = function() { return Math.atan2(this.fCoordinates.Py(), this.fCoordinates.Px()); };
       m.Eta = m.eta = function() { return Math.atanh(this.Pz() / this.P()); };
    }
@@ -2130,9 +2130,9 @@ function getMethods(typename, obj) {
       m.Mag2 = m.M2 = function() { return this.fT ** 2 - this.fX ** 2 - this.fY ** 2 - this.fZ ** 2; };
       m.Mag = m.M = function() { return (this.M2() >= 0) ? Math.sqrt(this.M2()) : -Math.sqrt(-this.M2()); };
       m.Perp2 = m.Pt2 = function() { return this.fX ** 2 + this.fY ** 2; };
-      m.Pt = m.pt = function() { return Math.sqrt(this.P2()); };
+      m.Pt = m.pt = function() { return Math.sqrt(this.Pt2()); };
       m.Phi = m.phi = function() { return Math.atan2(this.fY, this.fX); };
-      m.Eta = m.eta = function() { return Math.atanh(this.Pz / this.P()); };
+      m.Eta = m.eta = function() { return Math.atanh(this.Pz() / this.P()); };
    }
 
    methodsCache[typename] = m;
@@ -106358,7 +106358,8 @@ function getTF1Value(func, x, skip_eval = undefined) {
    return (np < 2) || (func.fSave[np + 1] === func.fSave[np + 2]) ? 0 : _getTF1Save(func, x);
 }
 
-const PadDrawOptions = ['LOGXY', 'LOGX', 'LOGY', 'LOGZ', 'LOGV', 'LOG', 'LOG2X', 'LOG2Y', 'LOG2',
+// Matched in order by substring: a name must precede every name it contains
+const PadDrawOptions = ['LOG2XY', 'LOG2X', 'LOG2Y', 'LOG2', 'LOGXY', 'LOGX', 'LOGY', 'LOGZ', 'LOGV', 'LOG',
                         'LNX', 'LNY', 'LN', 'GRIDXY', 'GRIDX', 'GRIDY',
                         'TICKXY2', 'TICKX2', 'TICKY2', 'TICKXY', 'TICKX', 'TICKY', 'TICKZ', 'FB', 'GRAYSCALE'];
 
@@ -110384,7 +110385,7 @@ let TGraphPainter$1 = class TGraphPainter extends ObjectPainter {
       const obj = this.getGraph();
       if (!isFunc(obj?.TestBit))
          return false;
-      if ((arg === 'toggle') || (arg !== undefined))
+      if (arg !== undefined)
          obj.SetBit(kNotEditable, !arg);
       return !obj.TestBit(kNotEditable);
    }
@@ -110605,8 +110606,8 @@ let TGraphPainter$1 = class TGraphPainter extends ObjectPainter {
    /** @summary Fill context menu */
    fillContextMenuItems(menu) {
       if (!this.hasSnapId()) {
-         menu.addchk(this.testEditable(), 'Editable', () => {
-            this.testEditable('toggle');
+         menu.addchk(this.testEditable(), 'Editable', flag => {
+            this.testEditable(flag);
             this.drawGraph();
          });
          if (this.axes_draw) {
@@ -172770,7 +172771,8 @@ function drawEllipse() {
          y = funcs.y(ellipse.fY1),
          rx = is_crown && (ellipse.fR1 <= 0) ? (funcs.x(ellipse.fX1 + ellipse.fR2) - x) : (funcs.x(ellipse.fX1 + ellipse.fR1) - x),
          ry = y - funcs.y(ellipse.fY1 + ellipse.fR2),
-         dr = Math.PI / 180;
+         dr = Math.PI / 180,
+         large_arc = (ellipse.fPhimax - ellipse.fPhimin >= 180) ? 1 : 0;
 
    let path = '';
 
@@ -172784,8 +172786,7 @@ function drawEllipse() {
          path = `M${-rx1},0A${rx1},${ry1},0,1,0,${rx1},0A${rx1},${ry1},0,1,0,${-rx1},0` +
                 `M${-rx2},0A${rx2},${ry2},0,1,0,${rx2},0A${rx2},${ry2},0,1,0,${-rx2},0`;
       } else {
-         const large_arc = (ellipse.fPhimax - ellipse.fPhimin >= 180) ? 1 : 0,
-               a1 = ellipse.fPhimin * dr, a2 = ellipse.fPhimax * dr,
+         const a1 = ellipse.fPhimin * dr, a2 = ellipse.fPhimax * dr,
                dx1 = Math.round(rx1 * Math.cos(a1)), dy1 = Math.round(ry1 * Math.sin(a1)),
                dx2 = Math.round(rx1 * Math.cos(a2)), dy2 = Math.round(ry1 * Math.sin(a2)),
                dx3 = Math.round(rx2 * Math.cos(a1)), dy3 = Math.round(ry2 * Math.sin(a1)),
@@ -172802,7 +172803,7 @@ function drawEllipse() {
                y1 = Math.round(ry * Math.sin(ellipse.fPhimin * dr)),
                x2 = Math.round(rx * Math.cos(ellipse.fPhimax * dr)),
                y2 = Math.round(ry * Math.sin(ellipse.fPhimax * dr));
-         path = `M0,0L${x1},${y1}A${rx},${ry},0,1,1,${x2},${y2}Z`;
+         path = `M0,0L${x1},${y1}A${rx},${ry},0,${large_arc},1,${x2},${y2}Z`;
       }
    } else {
       const ct = Math.cos(ellipse.fTheta * dr),
