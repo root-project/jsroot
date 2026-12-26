@@ -1,4 +1,4 @@
-import { version, openFile } from 'jsroot';
+import { version, openFile, create } from 'jsroot';
 import { TSelector, treeProcess, treeDraw } from 'jsroot/tree';
 
 // test methods of ROOT::Math::LorentzVector, file created with tree_lorentz_test.cxx
@@ -53,6 +53,20 @@ if (cnt !== nentries)
 const elist = await treeDraw(tree, '::v.Pt()>5>>elist');
 if (elist.length !== nsel)
    failure(`cut v.Pt()>5 selects ${elist.length} entries, expected ${nsel}`);
+
+// Values from ROOT::Math::XYZTVector::Eta() on and close to the beam axis
+const cases = [[0, 0, 0, 0], [0, 0, 3, 22759], [0, 0, -3, -22759],
+               [1, 0, 1e9, 21.416413017506358], [0, 1, -1e9, -21.416413017506358]];
+
+for (const [x, y, z, expected] of cases) {
+   const coords = create('ROOT::Math::PxPyPzE4D<double>', { fX: x, fY: y, fZ: z, fT: Math.abs(z) + 1 }),
+         v = create('ROOT::Math::LorentzVector<ROOT::Math::PxPyPzE4D<double> >', { fCoordinates: coords });
+   for (const obj of [v, coords]) {
+      const value = obj.Eta();
+      if (!(Math.abs(value - expected) < 1e-10))
+         failure(`${obj._typename} Eta() for (${x}, ${y}, ${z}) gave ${value}, expected ${expected}`);
+   }
+}
 
 if (any_error) {
    console.error('\nFAILURE when using LorentzVector methods');
