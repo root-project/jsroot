@@ -2141,7 +2141,7 @@ function getMethods(typename, obj) {
       m.P2 = function() { return this.P() * this.P(); };
       m.Pt = m.pt = function() { return this.fCoordinates.Pt(); };
       m.Phi = m.phi = function() { return Math.atan2(this.fCoordinates.Py(), this.fCoordinates.Px()); };
-      m.Eta = m.eta = function() { return Math.atanh(this.Pz() / this.P()); };
+      m.Eta = m.eta = function() { return this.fCoordinates.Eta(); };
    }
 
    if (typename.indexOf(nsROOT + 'Math::PxPyPzE4D') === 0) {
@@ -2156,7 +2156,14 @@ function getMethods(typename, obj) {
       m.Perp2 = m.Pt2 = function() { return this.fX ** 2 + this.fY ** 2; };
       m.Pt = m.pt = function() { return Math.sqrt(this.Pt2()); };
       m.Phi = m.phi = function() { return Math.atan2(this.fY, this.fX); };
-      m.Eta = m.eta = function() { return Math.atanh(this.Pz() / this.P()); };
+      m.Eta = m.eta = function() {
+         const pt = this.Pt();
+         if (pt === 0)
+            // ROOT::Math::Impl::Eta_FromRhoZ uses etaMax() for nonzero longitudinal momentum.
+            return this.fZ + Math.sign(this.fZ) * 22756;
+         // Pz()/P() can round to +/-1 near the beam axis.
+         return Math.asinh(this.fZ / pt);
+      };
    }
 
    methodsCache[typename] = m;
