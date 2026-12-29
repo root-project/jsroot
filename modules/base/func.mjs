@@ -1,6 +1,95 @@
 import { isStr, clTF2, clTF3 } from '../core.mjs';
 import * as jsroot_math from './math.mjs';
 
+// kMathFuncs - same functions in C++ and in JavaScript Math, for TMath only letters case differs like TMath::ATan2
+// kMathAlias - functions which have other name in JavaScript Math
+// kOwnFuncs - global functions implemented in math.mjs
+// kConstants - constants defined by TFormula
+const kMathFuncs = [
+   'sin', 'cos', 'tan', 'asin', 'acos', 'atan', 'atan2', 'sinh', 'cosh', 'tanh', 'asinh', 'acosh', 'atanh',
+   'exp', 'expm1', 'log', 'log10', 'log2', 'log1p', 'pow', 'sqrt', 'cbrt', 'hypot',
+   'abs', 'floor', 'ceil', 'trunc', 'min', 'max'
+], kMathAlias = {
+   fabs: 'abs', power: 'pow', ceilnint: 'ceil', floornint: 'floor', int: 'trunc'
+}, kOwnFuncs = {
+   erf: 'erf', erfc: 'erfc', tgamma: 'tgamma', lgamma: 'lgamma', round: 'round', fmod: 'fmod', exp2: 'exp2',
+   sq: 'Sq', sign: 'Sign', binomial: 'Binomial'
+}, kConstants = {
+   e: 'E', sqrt2: 'Sqrt2', ln10: 'Ln10', loge: 'LogE', eg: 'EulerGamma',
+   c: 'C', g: 'G', h: 'H', k: 'K', sigma: 'Sigma', r: 'R'
+};
+
+/** @summary Replace power operator ^ by pow() function
+  * @desc Same as in the TFormula - last operator is handled first and sign before operand is not included
+  * @private */
+function translatePower(code) {
+   code = code.replace(/\s*\^\s*/g, '^');
+
+   // returns position of matching bracket
+   const findBracket = (pos, dir) => {
+      for (let depth = 0; (pos >= 0) && (pos < code.length); pos += dir) {
+         if ('([])'.includes(code[pos]))
+            depth += '(['.includes(code[pos]) ? dir : -dir;
+         if (depth === 0)
+            return pos;
+      }
+      return -1;
+   };
+
+   for (let p = code.lastIndexOf('^'); p > 0; p = code.lastIndexOf('^')) {
+      let left = p, right = p + 1;
+
+      if (')]'.includes(code[p - 1]))
+         left = findBracket(p - 1, -1);
+      if (left < 0)
+         break;
+      // number, variable or name of the function before brackets
+      left -= code.slice(0, left).match(left === p ? /((\d+\.?\d*|\.\d+)(e[-+]?\d+)?|[\w.:]+)$/i : /[\w.:]*$/)?.[0].length ?? 0;
+
+      right += code.slice(right).match(/^[-+]?((\d+\.?\d*|\.\d+)(e[-+]?\d+)?|[\w.:]+)?/i)[0].length;
+      if ((right < code.length) && '(['.includes(code[right]))
+         right = findBracket(right, 1) + 1;
+
+      if ((left === p) || (right <= p + 1))
+         break;
+
+      code = `${code.slice(0, left)}pow(${code.slice(left, p)},${code.slice(p + 1, right)})${code.slice(right)}`;
+   }
+
+   return code;
+}
+
+/** @summary Replace C++ functions and constants by JavaScript equivalents
+  * @private */
+function translateFunctions(code, use_constants) {
+   // first part of expression matches numbers like 1.e-5 to not mix them with the names
+   return code.replace(/(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?|((?:\w+(?:::|\.))*)([a-z_]\w*)(\s*\()?/gi, (match, prefix, name, bracket) => {
+      if (!name || (prefix && (prefix !== 'std::') && (prefix !== 'TMath::')))
+         return match;
+
+      const lower = name.toLowerCase(), is_tmath = prefix === 'TMath::';
+
+      if (!bracket) {
+         if (prefix)
+            return match;
+         if ((name === 'pi') || (name === 'PI'))
+            return 'Math.PI';
+         if (use_constants && (name === 'infinity'))
+            return 'Infinity';
+         return use_constants && Object.hasOwn(kConstants, name) ? `this.$math.${kConstants[name]}()` : match;
+      }
+
+      // upper case is allowed for old formulas like SIN(x)
+      if (is_tmath || (name === lower) || (name === name.toUpperCase())) {
+         const func = Object.hasOwn(kMathAlias, lower) ? kMathAlias[lower] : lower;
+         if (kMathFuncs.includes(func))
+            return `Math.${func}(`;
+      }
+
+      return !is_tmath && Object.hasOwn(kOwnFuncs, name) ? `this.$math.${kOwnFuncs[name]}(` : match;
+   });
+}
+
 /** @summary Assign `evalPar` function for TF1 object
   * @private */
 
@@ -36,29 +125,17 @@ function provideEvalPar(obj, check_save) {
       _func = _func.replaceAll(entry.fName, entry.fTitle);
    });
 
-   _func = _func.replace(/\b(TMath::SinH)\b/g, 'Math.sinh')
-                .replace(/\b(TMath::CosH)\b/g, 'Math.cosh')
-                .replace(/\b(TMath::TanH)\b/g, 'Math.tanh')
-                .replace(/\b(TMath::ASinH)\b/g, 'Math.asinh')
-                .replace(/\b(TMath::ACosH)\b/g, 'Math.acosh')
-                .replace(/\b(TMath::ATanH)\b/g, 'Math.atanh')
-                .replace(/\b(TMath::ASin)\b/g, 'Math.asin')
-                .replace(/\b(TMath::ACos)\b/g, 'Math.acos')
-                .replace(/\b(TMath::Atan)\b/g, 'Math.atan')
-                .replace(/\b(TMath::ATan2)\b/g, 'Math.atan2')
-                .replace(/\b(TMath::Sqrt)\b/g, 'Math.sqrt')
-                .replace(/\b(sin|SIN|TMath::Sin)\b/g, 'Math.sin')
-                .replace(/\b(cos|COS|TMath::Cos)\b/g, 'Math.cos')
-                .replace(/\b(tan|TAN|TMath::Tan)\b/g, 'Math.tan')
-                .replace(/\b(exp|EXP|TMath::Exp)\b/g, 'Math.exp')
-                .replace(/\b(log|LOG|TMath::Log)\b/g, 'Math.log')
-                .replace(/\b(TMath::Log2)\b/g, 'Math.log2')
-                .replace(/\b(log10|LOG10|TMath::Log10)\b/g, 'Math.log10')
-                .replace(/\b(pow|POW|TMath::Power)\b/g, 'Math.pow')
-                .replace(/\b(pi|PI)\b/g, 'Math.PI')
-                .replace(/\b(abs|ABS|TMath::Abs)\b/g, 'Math.abs')
-                .replace(/\bsqrt\(/g, 'Math.sqrt(')
-                .replace(/\bxygaus\(/g, 'this.$math.gausxy(this, x, y, ')
+   _func = _func.replace(/\bx\[0\]/g, 'x');
+   if ((obj._typename === clTF2) || (obj._typename === clTF3))
+      _func = _func.replace(/\bx\[1\]/g, 'y').replace(/\bx\[2\]/g, 'z');
+
+   if (!isformula)
+      _func = translatePower(_func);
+
+   // constants like 'e' or 'k' only exist in TFormula, in other cases they can be name of user function
+   _func = translateFunctions(_func, !isformula && isStr(obj.fFormula?.fFormula));
+
+   _func = _func.replace(/\bxygaus\(/g, 'this.$math.gausxy(this, x, y, ')
                 .replace(/\bgaus\(/g, 'this.$math.gaus(this, x, ')
                 .replace(/\bgausn\(/g, 'this.$math.gausn(this, x, ')
                 .replace(/\bexpo\(/g, 'this.$math.expo(this, x, ')
@@ -82,26 +159,19 @@ function provideEvalPar(obj, check_save) {
    for (let i = 0; i < obj.fNpar; ++i)
       _func = _func.replaceAll(pprefix + i + ']', `(${obj.GetParValue(i)})`);
 
-   for (let n = 2; n < 10; ++n)
-      _func = _func.replaceAll(`x^${n}`, `Math.pow(x,${n})`);
-
    if (isformula) {
-      _func = _func.replace(/x\[0\]/g, 'x');
-      if (obj._typename === clTF3) {
-         _func = _func.replace(/x\[1\]/g, 'y');
-         _func = _func.replace(/x\[2\]/g, 'z');
+      if (obj._typename === clTF3)
          obj.evalPar = new Function('x', 'y', 'z', _func).bind(obj);
-      } else if (obj._typename === clTF2) {
-         _func = _func.replace(/x\[1\]/g, 'y');
+      else if (obj._typename === clTF2)
          obj.evalPar = new Function('x', 'y', _func).bind(obj);
-      } else
+      else
          obj.evalPar = new Function('x', _func).bind(obj);
    } else if (obj._typename === clTF3)
-      obj.evalPar = new Function('x', 'y', 'z', 'return ' + _func).bind(obj);
+      obj.evalPar = new Function('x', 'y', 'z', `return Number(${_func})`).bind(obj);
    else if (obj._typename === clTF2)
-      obj.evalPar = new Function('x', 'y', 'return ' + _func).bind(obj);
+      obj.evalPar = new Function('x', 'y', `return Number(${_func})`).bind(obj);
    else
-      obj.evalPar = new Function('x', 'return ' + _func).bind(obj);
+      obj.evalPar = new Function('x', `return Number(${_func})`).bind(obj);
 
    return true;
 }
