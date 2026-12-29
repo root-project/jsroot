@@ -803,7 +803,7 @@ function landau_pdf(x, xi, x0 = 0) {
 
 /** @summary Landau function
   * @memberof Math */
-function Landau(x, mpv, sigma, norm) {
+function Landau(x, mpv = 0, sigma = 1, norm = false) {
    if (sigma <= 0)
       return 0;
    const den = landau_pdf((x - mpv) / sigma, 1, 0);
@@ -1630,7 +1630,7 @@ function Prob(chi2, ndf) {
 
 /** @summary Gaus function
   * @memberof Math */
-function Gaus(x, mean, sigma, norm) {
+function Gaus(x, mean = 0, sigma = 1, norm = false) {
    if (!sigma)
       return 1e30;
    const arg = (x - mean) / sigma;
@@ -1642,7 +1642,7 @@ function Gaus(x, mean, sigma, norm) {
 
 /** @summary BreitWigner function
   * @memberof Math */
-function BreitWigner(x, mean, gamma) {
+function BreitWigner(x, mean = 0, gamma = 1) {
    return gamma / ((x - mean) * (x - mean) + gamma * gamma / 4) / 2 / Math.PI;
 }
 
@@ -2128,10 +2128,173 @@ function InvPi()
 }
 
 
+/** @summary E function
+  * @memberof Math */
+function E() {
+   return Math.E;
+}
+
+/** @summary Sqrt2 function
+  * @memberof Math */
+function Sqrt2() {
+   return Math.SQRT2;
+}
+
+/** @summary Ln10 function
+  * @memberof Math */
+function Ln10() {
+   return Math.LN10;
+}
+
+/** @summary LogE function - base-10 log of e
+  * @memberof Math */
+function LogE() {
+   return Math.LOG10E;
+}
+
+/** @summary EulerGamma function
+  * @memberof Math */
+function EulerGamma() {
+   return 0.5772156649015329;
+}
+
+/** @summary RadToDeg function
+  * @memberof Math */
+function RadToDeg() {
+   return 180 / Math.PI;
+}
+
+/** @summary DegToRad function
+  * @memberof Math */
+function DegToRad() {
+   return Math.PI / 180;
+}
+
+/** @summary Velocity of light in m s^-1
+  * @memberof Math */
+function C() {
+   return 2.99792458e8;
+}
+
+/** @summary Gravitational constant in m^3 kg^-1 s^-2
+  * @memberof Math */
+function G() {
+   return 6.67430e-11;
+}
+
+/** @summary Planck's constant in J s
+  * @memberof Math */
+function H() {
+   return 6.62607015e-34;
+}
+
+/** @summary Boltzmann's constant in J K^-1
+  * @memberof Math */
+function K() {
+   return 1.380649e-23;
+}
+
+/** @summary Stefan-Boltzmann constant in W m^-2 K^-4
+  * @memberof Math */
+function Sigma() {
+   return 5.670373e-8;
+}
+
+/** @summary Universal gas constant in J K^-1 mol^-1
+  * @memberof Math */
+function R() {
+   return K() * 6.02214076e23;
+}
+
+/** @summary C++ round function, half-integer values rounded away from zero
+  * @memberof Math */
+function round(x) {
+   return x < 0 ? -Math.round(-x) : Math.round(x);
+}
+
+/** @summary C++ fmod function
+  * @memberof Math */
+function fmod(x, y) {
+   return x % y;
+}
+
+/** @summary C++ exp2 function
+  * @memberof Math */
+function exp2(x) {
+   return Math.pow(2, x);
+}
+
+/** @summary Round to nearest integer, half-integer values rounded to the nearest even
+  * @memberof Math */
+function Nint(x) {
+   const res = round(x);
+   return (Math.abs(x % 1) === 0.5) && (res % 2) ? res - Math.sign(x) : res;
+}
+
+/** @summary Returns magnitude of a and sign of b
+  * @memberof Math */
+function Sign(a, b) {
+   return (b < 0) || Object.is(b, -0) ? -Math.abs(a) : Math.abs(a);
+}
+
+/** @summary Calculates normal frequency function
+  * @memberof Math */
+function Freq(x) {
+   return normal_cdf(x, 1);
+}
+
+/** @summary Calculates factorial of n
+  * @memberof Math */
+function Factorial(n) {
+   let res = 1;
+   for (let i = 2; i <= n; ++i)
+      res *= i;
+   return res;
+}
+
+/** @summary Calculates binomial coefficient
+  * @memberof Math */
+function Binomial(n, k) {
+   n = Math.trunc(n);
+   k = Math.trunc(k);
+   if ((n < 0) || (k < 0) || (n < k))
+      return Number.NaN;
+   k = Math.min(k, n - k);
+   let res = 1;
+   for (let i = 1; i <= k; ++i)
+      res *= (n - k + i) / i;
+   return res;
+}
+
+/** @summary Poisson distribution, also for non-integer x
+  * @memberof Math */
+function Poisson(x, par) {
+   if (par < 0)
+      return Number.NaN;
+   if (x < 0)
+      return 0;
+   if (x === 0)
+      return Math.exp(-par);
+   return Math.exp(x * Math.log(par) - lgamma(x + 1) - par);
+}
+
+/** @summary Poisson distribution for integer part of x
+  * @memberof Math */
+function PoissonI(x, par) {
+   return Poisson(Math.trunc(x), par);
+}
+
+/** @summary Density of the Cauchy distribution
+  * @memberof Math */
+function CauchyDist(x, t = 0, s = 1) {
+   return cauchy_pdf(x, s, t);
+}
+
+
 export { gamma, gamma as tgamma, gamma as Gamma,
    Polynomialeval, Polynomial1eval, stirf,
    gamma_pdf, ndtri, normal_quantile, normal_quantile_c, lognormal_cdf_c, lognormal_cdf,
-   igami, igamc, igam, lgam, lgamma, erfc, erf,
+   igami, igamc, igam, lgam, lgamma, lgamma as LnGamma, erfc, erfc as Erfc, erf, erf as Erf,
    beta_pdf, inc_beta, BetaIncomplete,
    pseries, incbet, incbi, beta_quantile, chisquared_cdf_c,
    beta, inc_gamma, inc_gamma_c, landau_pdf, beta_cdf_c, Landau,
@@ -2154,4 +2317,6 @@ export { gamma, gamma as tgamma, gamma as Gamma,
 
    getTEfficiencyBoundaryFunc,
 
-   Sq, Pi, TwoPi, PiOver2, PiOver4, InvPi };
+   Sq, Pi, TwoPi, PiOver2, PiOver4, InvPi, E, Sqrt2, Ln10, LogE, EulerGamma, RadToDeg, DegToRad,
+   C, G, H, K, Sigma, R,
+   round, fmod, exp2, Nint, Sign, Freq, Factorial, Binomial, Poisson, PoissonI, CauchyDist };

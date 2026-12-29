@@ -16,6 +16,7 @@
 1. Fix - reading of `RNTuple` nested fields #442 (@Prafyl)
 1. Fix - "log2x", "log2y" and "log2xy" draw options of `TGraph` and `TMultiGraph` #443 (@osschar)
 1. Fix - Pt() of LorentzVector - #444 (@Prafyl)
+1. Fix - support more C++ and `TMath` functions, constants and `^` operator in `TF1`, `TF2` and `TF3` formulas
 
 
 ## Changes in 7.12.0
