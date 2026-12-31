@@ -292,6 +292,8 @@ class TPadPainter extends ObjectPainter {
          const regexp = /^[A-Za-z][A-Za-z0-9_]*$/;
          if (!regexp.test(this.#pad_name) || ((this.#pad_name === 'button') && (pad._typename === clTButton)))
             this.#pad_name = 'jsroot_pad_' + internals.id_counter++;
+         else if (!this.getCanvSvg().select('.__root_pad_' + this.#pad_name).empty())
+            this.#pad_name += '_' + internals.id_counter++; // ROOT allows same name in different sub-pads
       }
       this.#painters = []; // complete list of all painters in the pad
       this.#has_canvas = true;
