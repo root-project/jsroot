@@ -1797,6 +1797,25 @@ function createTMultiGraph(...args) {
    return mgraph;
 }
 
+/** @summary Find the bin for a histogram fill, including underflow and overflow
+  * @private */
+function findFillBin(axis, value) {
+   const edges = axis.fXbins;
+   if (!edges?.length)
+      return Math.max(0, 1 + Math.min(axis.fNbins, Math.floor((value - axis.fXmin) / (axis.fXmax - axis.fXmin) * axis.fNbins)));
+
+   // The first edge strictly above the value gives the one-based bin number.
+   let low = 0, high = edges.length;
+   while (low < high) {
+      const mid = Math.floor((low + high) / 2);
+      if (value < edges[mid])
+         high = mid;
+      else
+         low = mid + 1;
+   }
+   return low;
+}
+
 /** @summary variable used to keep methods for known classes
   * @private */
 const methodsCache = {};
@@ -1935,8 +1954,7 @@ function getMethods(typename, obj) {
       m.getBin = function(x) { return x; };
       m.getBinContent = function(bin) { return this.fArray[bin]; };
       m.Fill = function(x, weight) {
-         const a = this.fXaxis,
-               bin = Math.max(0, 1 + Math.min(a.fNbins, Math.floor((x - a.fXmin) / (a.fXmax - a.fXmin) * a.fNbins)));
+         const bin = findFillBin(this.fXaxis, x);
          this.fArray[bin] += weight ?? 1;
          this.fEntries++;
       };
@@ -1946,10 +1964,8 @@ function getMethods(typename, obj) {
       m.getBin = function(x, y) { return (x + (this.fXaxis.fNbins + 2) * y); };
       m.getBinContent = function(x, y) { return this.fArray[this.getBin(x, y)]; };
       m.Fill = function(x, y, weight) {
-         const a1 = this.fXaxis, a2 = this.fYaxis,
-               bin1 = Math.max(0, 1 + Math.min(a1.fNbins, Math.floor((x - a1.fXmin) / (a1.fXmax - a1.fXmin) * a1.fNbins))),
-               bin2 = Math.max(0, 1 + Math.min(a2.fNbins, Math.floor((y - a2.fXmin) / (a2.fXmax - a2.fXmin) * a2.fNbins)));
-         this.fArray[bin1 + (a1.fNbins + 2) * bin2] += weight ?? 1;
+         const bin = this.getBin(findFillBin(this.fXaxis, x), findFillBin(this.fYaxis, y));
+         this.fArray[bin] += weight ?? 1;
          this.fEntries++;
       };
    }
@@ -1958,11 +1974,8 @@ function getMethods(typename, obj) {
       m.getBin = function(x, y, z) { return (x + (this.fXaxis.fNbins + 2) * (y + (this.fYaxis.fNbins + 2) * z)); };
       m.getBinContent = function(x, y, z) { return this.fArray[this.getBin(x, y, z)]; };
       m.Fill = function(x, y, z, weight) {
-         const a1 = this.fXaxis, a2 = this.fYaxis, a3 = this.fZaxis,
-               bin1 = Math.max(0, 1 + Math.min(a1.fNbins, Math.floor((x - a1.fXmin) / (a1.fXmax - a1.fXmin) * a1.fNbins))),
-               bin2 = Math.max(0, 1 + Math.min(a2.fNbins, Math.floor((y - a2.fXmin) / (a2.fXmax - a2.fXmin) * a2.fNbins))),
-               bin3 = Math.max(0, 1 + Math.min(a3.fNbins, Math.floor((z - a3.fXmin) / (a3.fXmax - a3.fXmin) * a3.fNbins)));
-         this.fArray[bin1 + (a1.fNbins + 2) * (bin2 + (a2.fNbins + 2) * bin3)] += weight ?? 1;
+         const bin = this.getBin(findFillBin(this.fXaxis, x), findFillBin(this.fYaxis, y), findFillBin(this.fZaxis, z));
+         this.fArray[bin] += weight ?? 1;
          this.fEntries++;
       };
    }
